@@ -1012,7 +1012,7 @@
     return-void
 
     :cond_2c
-    iget-object v5, v0, Lx/x9jw;->xv4z:[I
+    iget-object v5, v0, Lx/x7cd;->xv4z:[I
 
     add-int/lit8 v6, v4, -0x1
 
