@@ -1724,7 +1724,7 @@
 
     move-result v2
 
-    iput v2, v1, Lx/x9jw;->xfxq:I
+    iput v2, v1, Lx/xyhq;->xfxq:I
 
     sget-object v1, Lx/xjcx;->x3u4:Lx/x9jw;
 

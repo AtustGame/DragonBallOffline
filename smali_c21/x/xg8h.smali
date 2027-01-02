@@ -12911,7 +12911,7 @@
 
     move-result v3
 
-    iget-object v5, p0, Lx/xe73;->x3u4:[I
+    iget-object v5, p0, Lx/x7cd;->x3u4:[I
 
     invoke-static {v5}, Lx/x6gh;->x3u4([Lx/xe73;)I
 

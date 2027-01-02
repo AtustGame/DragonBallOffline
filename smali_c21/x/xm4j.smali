@@ -47782,7 +47782,7 @@
 
     iput v2, v0, Lx/xzs3;->x4j7:I
 
-    iget v0, v0, Lx/xzs3;->x004:I
+    iget v0, v0, Lx/xv8p;->x004:I
 
     const/16 v1, -0x1b
 
@@ -48095,7 +48095,7 @@
 
     sput v1, Lx/xm4j;->xira:I
 
-    iget v0, v0, Lx/xzs3;->x004:I
+    iget v0, v0, Lx/xv8p;->x004:I
 
     const/16 v1, -0x21
 
@@ -48151,7 +48151,7 @@
 
     iput v1, v0, Lx/xzs3;->xz82:I
 
-    iget v0, v0, Lx/xzs3;->x004:I
+    iget v0, v0, Lx/xv8p;->x004:I
 
     invoke-static {v0}, Lx/xm4j;->x102(I)I
 

@@ -1657,7 +1657,7 @@
 .method private static x3u4(Lx/xav5;)S
     .registers 4
 
-    iget v0, p0, Lx/xma4;->x3u4:I
+    iget v0, p0, Lx/xav5;->x3u4:I
 
     const v1, 0x1af37
 

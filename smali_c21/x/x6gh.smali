@@ -2227,7 +2227,7 @@
 
     or-int/2addr v0, v1
 
-    iget-object p0, p0, Lx/xe73;->xvkd:[I
+    iget-object p0, p0, Lx/x7cd;->xvkd:[I
 
     invoke-static {p0, p1, p2}, Lx/x6gh;->x3u4([Lx/xe73;J)Z
 
@@ -10594,7 +10594,7 @@
 
     or-int/2addr v0, v1
 
-    iget-object p0, p0, Lx/xe73;->xvkd:[I
+    iget-object p0, p0, Lx/x7cd;->xvkd:[I
 
     invoke-static {p0}, Lx/x6gh;->x3u4([Lx/xe73;)Z
 
@@ -12450,7 +12450,7 @@
     goto :goto_c
 
     :cond_8
-    iget-object p0, p0, Lx/xe73;->xvkd:[I
+    iget-object p0, p0, Lx/x7cd;->xvkd:[I
 
     aget p0, p0, v0
 
@@ -13124,7 +13124,7 @@
 
     if-ne v0, v3, :cond_18
 
-    iget-object p0, p0, Lx/xe73;->xvkd:[I
+    iget-object p0, p0, Lx/x7cd;->xvkd:[I
 
     aget p0, p0, v2
 
@@ -15152,7 +15152,7 @@
 
     if-nez v0, :cond_48
 
-    iget-object p0, p0, Lx/x7cd;->xvkd:[Lx/xe73;
+    iget-object p0, p0, Lx/xe73;->xvkd:[I
 
     sget-object v0, Lx/x6gh;->x3u4:Lx/xe73;
 
@@ -16034,7 +16034,7 @@
 
     if-nez v1, :cond_60
 
-    iget-object p0, p0, Lx/x7cd;->xvkd:[Lx/xe73;
+    iget-object p0, p0, Lx/xe73;->xvkd:[I
 
     sget-object v1, Lx/x6gh;->xvkd:Lx/xe73;
 
