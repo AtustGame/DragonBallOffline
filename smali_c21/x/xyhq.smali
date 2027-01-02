@@ -25796,7 +25796,7 @@
 
     sget-object v7, Lx/x1at;->x3u4:[Lx/x5dh;
 
-    iget v8, v1, Lx/x9io;->xvkd:I
+    iget v8, v1, Lx/x430;->xvkd:I
 
     sub-int/2addr v8, v3
 
