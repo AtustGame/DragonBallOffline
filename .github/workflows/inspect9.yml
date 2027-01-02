@@ -2,17 +2,25 @@ name: Inspect9
 on:
   workflow_dispatch:
 permissions:
-  actions: read
   contents: read
 jobs:
-  readlog:
+  x9jw:
     runs-on: ubuntu-latest
     steps:
-      - name: Read emulator artifact logcat
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - uses: actions/checkout@v4
+      - name: Inspect x9jw xo5j xki7
         run: |
-          mkdir -p /tmp/emuart; gh run download 53243415117 -R AtustGame/DragonBallOffline -n emulator-fixed2 -D /tmp/emuart; find /tmp/emuart -type f -ls
-          echo ===LOG_FIXED_FILTER===; grep -iE 'FATAL|VerifyError|AndroidRuntime|Failed startApp|UnsatisfiedLink|Caused by' /tmp/emuart/logcat_fixed.txt | head -80
-          echo ===LOG_COMPILE_FILTER===; grep -iE 'VerifyError|Verifier rejected|Failed to verify' /tmp/emuart/logcat_compile.txt | sort | uniq -c | head -80
-          echo ===LOG_FIXED_TAIL===; tail -40 /tmp/emuart/logcat_fixed.txt
+          set +e
+          head -20 smali_c21/x/x9jw.smali; head -20 smali_c21/x/xo5j.smali; head -20 smali_c21/x/xki7.smali
+          echo ===DECL_x004===; grep -rn '\.field.* x004:' smali_c21/x/xo5j.smali smali_c21/x/xki7.smali smali_c21/x/x9jw.smali
+          echo ===REFS_in_x9jw===; grep -n 'x004:\|Lx/xki7;->\|Lx/xo5j;->' smali_c21/x/x9jw.smali | head -80
+          python3 - <<'PY'
+          import re
+          y=open('.github/workflows/inspect8.yml').read()
+          code=re.search(r"python3 - <<'PY'\n(.*?)\n          PY\n          python3 /tmp/scan6.py",y,re.S).group(1)
+          code='\n'.join(l[10:] if l.startswith(' '*10) else l for l in code.splitlines())
+          exec(code)
+          PY
+          python3 /tmp/scan6.py > /tmp/scan6-full.txt 2>&1; grep -E '^(FIXABLE|TOTAL)' /tmp/scan6-full.txt
+          echo ===DEF_x9jw===; grep -E '^\[(DEF|SUS)\].*smali_c21/x/x9jw' /tmp/scan3-report.txt | head -80
+          echo def_all=$(grep -c '^\[DEF\]' /tmp/scan3-report.txt) def_x=$(grep -c '^\[DEF\].*smali_c21/x/' /tmp/scan3-report.txt)
