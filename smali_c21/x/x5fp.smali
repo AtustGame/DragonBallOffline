@@ -996,7 +996,7 @@
 
     const-string v2, "Top 20 Cao Th\u1ee7"
 
-    iput-object v2, v0, Lx/x9jw;->x3u4:Ljava/lang/String;
+    iput-object v2, v0, Lx/x7cd;->x3u4:Ljava/lang/String;
 
     sget-object v0, Lx/xjcx;->x3u4:Lx/x9jw;
 
@@ -1048,7 +1048,7 @@
 
     if-nez v5, :cond_4f
 
-    iget v6, v0, Lx/x9jw;->x3u4:I
+    iget v6, v0, Lx/x7cd;->x3u4:I
 
     goto :goto_51
 
@@ -1088,7 +1088,7 @@
 
     iput-short v5, v7, Lx/xorn;->xvkd:S
 
-    iget-object v5, v0, Lx/x9jw;->x3u4:Ljava/lang/String;
+    iget-object v5, v0, Lx/x7cd;->x3u4:Ljava/lang/String;
 
     iput-object v5, v7, Lx/xorn;->x3u4:Ljava/lang/String;
 
