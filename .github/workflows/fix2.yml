@@ -16,7 +16,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          set -e; grep -n 'name:\|run:' .github/workflows/build-apk.yml
+          set -e
           python3 - <<'PY'
           import re
           y=open('.github/workflows/build-apk.yml').read().splitlines()
@@ -29,16 +29,13 @@ jobs:
              body.append(y[i][indent+2:] if len(y[i])>indent+2 else ''); i+=1
             blocks.append(body); continue
            i+=1
-          print('run blocks',[len(b) for b in blocks])
-          body=max(blocks,key=len)
-          open('/tmp/build.sh','w').write('\n'.join(body)+'\n')
-          print('chosen lines',len(body)); print('\n'.join(body[:15]))
+          body=max(blocks,key=len); open('/tmp/build.sh','w').write('\n'.join(body)+'\n'); print('chosen',len(body))
           PY
-          bash -e /tmp/build.sh; ls -lh *.apk; sha256sum *.apk
+          bash -e /tmp/build.sh; ls -lh build/*.apk; sha256sum build/*.apk
       - uses: actions/upload-artifact@v4
         with:
           name: fixed-apk2
-          path: '*.apk'
+          path: 'build/*.apk'
   emulator:
     needs: build
     runs-on: ubuntu-latest
@@ -52,10 +49,10 @@ jobs:
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
-          sudo apt-get update -qq && sudo apt-get install -y -qq tesseract-ocr > /dev/null && echo ocr_ready; ls -lh /tmp/fixed; sha256sum /tmp/fixed/*.apk; mkdir -p /tmp/emu
+          sudo apt-get update -qq && sudo apt-get install -y -qq tesseract-ocr > /dev/null && echo ocr_ready; find /tmp/fixed -type f -ls; mkdir -p /tmp/emu
           cat > /tmp/emu_test.sh <<'EOS'
           set +e
-          APK=$(ls /tmp/fixed/*.apk | head -1); PKG=com.atust.ngocrongoffline; echo APK=$APK
+          APK=$(find /tmp/fixed -name '*.apk' | head -1); PKG=com.atust.ngocrongoffline; echo APK=$APK; sha256sum "$APK"
           adb uninstall $PKG; adb install "$APK"; echo install_rc=$?; adb logcat -c
           adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1; sleep 60; echo PID=$(adb shell pidof $PKG)
           adb shell dumpsys window windows | grep -E 'mCurrentFocus|mFocusedApp' | head -5
