@@ -1,0 +1,60 @@
+name: Build APK
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Build APK
+        run: |
+          set -euo pipefail
+          mkdir -p build/tools build/api
+          curl -fsSL -o build/tools/Bytecode-Viewer.jar https://github.com/Konloch/bytecode-viewer/releases/download/v2.13.2/Bytecode-Viewer-2.13.2.jar
+          for j in cldcapi11-2.0.4 midpapi20-2.0.4 microemu-jsr-75-2.0.4 microemu-jsr-135-2.0.4; do curl -fsSL -o build/api/$j.jar https://repo1.maven.org/maven2/org/microemu/${j%-2.0.4}/2.0.4/$j.jar; done
+          curl -fsSL -o build/base.apk https://github.com/AtustGame/DragonBallOffline/releases/download/v1.0.62/NgocRongOffline.apk
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          ANDROID_JAR=$(ls $ANDROID_HOME/platforms/android-*/android.jar | sort -V | tail -1)
+          echo "build-tools=$BT android.jar=$ANDROID_JAR"
+          mkdir -p build/smali_game build/shared_work/tool build/shared_named build/shared_cls
+          cp -r smali_c21/main build/smali_game/
+          cp -r smali_c21/x build/smali_game/
+          java -jar tools/smali-2.5.2.jar assemble build/smali_game -o build/game_only.dex
+          java -Xmx2g -cp build/tools/Bytecode-Viewer.jar com.googlecode.dex2jar.tools.Dex2jarCmd -f -o build/game_d2j.jar build/game_only.dex
+          javac -nowarn -encoding UTF-8 -cp build/tools/Bytecode-Viewer.jar -d build/shared_work/tool tools/shared/SharedTool.java
+          java -cp build/shared_work/tool:build/tools/Bytecode-Viewer.jar SharedTool named build/game_d2j.jar build/game_named.jar
+          API=$(ls build/api/*.jar | tr '\n' ':' | sed 's/:$//')
+          javac -nowarn -source 8 -target 8 -encoding UTF-8 -cp build/game_named.jar:$API -d build/shared_named shared_src/mod/*.java
+          java -cp build/shared_work/tool:build/tools/Bytecode-Viewer.jar SharedTool back build/game_d2j.jar build/shared_named build/shared_cls
+          java -cp build/shared_work/tool:build/tools/Bytecode-Viewer.jar SharedTool api build/shared_cls build/api/*.jar
+          python3 -c "import zipfile,pathlib; r=pathlib.Path('build/shared_cls'); z=zipfile.ZipFile('build/shared.jar','w'); [z.write(f,f.relative_to(r).as_posix()) for f in sorted(r.rglob('*.class'))]; z.close()"
+          mkdir -p build/mod_classes
+          find mod_src -name '*.java' > build/src.txt
+          javac --release 8 -encoding UTF-8 -cp $ANDROID_JAR:build/shared_cls -d build/mod_classes @build/src.txt
+          (cd build/mod_classes && find mod -name '*.class' > ../real.txt && ls TextBox*.class FpsCounter*.class SettingsActivity*.class >> ../real.txt 2>/dev/null || true)
+          sed -i 's|^|build/mod_classes/|' build/real.txt
+          wc -l build/real.txt
+          mkdir -p build/dex22
+          $BT/d8 --min-api 21 --lib $ANDROID_JAR --output build/dex22 build/shared.jar $(cat build/real.txt)
+          cp build/dex22/classes.dex patched_dex/classes22.dex
+          java -jar tools/smali-2.5.2.jar assemble smali_c21 -o patched_dex/classes21_patched.dex
+          python3 scripts/repack_apk.py --base-apk build/base.apk --out build/unsigned.apk
+          $BT/zipalign -f -P 16 4 build/unsigned.apk build/aligned.apk
+          keytool -genkeypair -keystore build/mod.keystore -alias modkey -storepass android -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=AtustGame"
+          $BT/apksigner sign --ks build/mod.keystore --ks-key-alias modkey --ks-pass pass:android --key-pass pass:android --out build/NgocRongOffline.apk build/aligned.apk
+          $BT/apksigner verify --verbose build/NgocRongOffline.apk
+          ls -lh build/NgocRongOffline.apk && $BT/aapt dump badging build/NgocRongOffline.apk | head -1 && $BT/aapt dump badging build/NgocRongOffline.apk | grep -q com.atust.ngocrongoffline
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NgocRongOffline-APK
+          path: build/NgocRongOffline.apk
+      - name: Dua len Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v1.0.63 build/NgocRongOffline.apk --title "Ngoc Rong Offline v1.0.63" --notes-file release_notes.txt || gh release upload v1.0.63 build/NgocRongOffline.apk --clobber

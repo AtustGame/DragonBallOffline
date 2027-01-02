@@ -1,0 +1,16 @@
+Bổ sung:
++ Nhận đệ tử giá 400 ngọc, bỏ qua 1 bước nhiệm vụ giá 200 ngọc (mỗi nhân vật tối đa 5 lần) tại Bò Mộng
++ NPC Đường Tăng ở làng Aru đưa vào Ngũ Hành Sơn (map 122)
++ Đánh quái ở Ngũ Hành Sơn (122-124) và map 92-110 có tỉ lệ 1/1000 rơi thêm trang bị cấp 12 đúng hành tinh
++ Bot săn boss có mặt ở các map Mabu 12h, Mabu 14h và Hirudegarn
++ Điều chỉnh chỉ số Boss Mabu 12h và 14h
+
+Sửa lỗi:
++ Chọn bản save ở mục Đổi tài khoản thất bại có thông báo lỗi
++ Sức mạnh BOT không hợp lệ
++ Bot bị Drabura hóa đá vẫn đánh cận chiến; hết KI vẫn đấm
++ Cửa hàng ký gửi mua lặp món đã mua
+
+Lưu ý: bản này đổi tên gói Android thành com.atust.ngocrongoffline của Atust, cần gỡ bản cũ rồi cài mới, save trong máy cũ sẽ mất (nên xuất mã save trước nếu muốn giữ).
+
+Phát triển bởi Atust. Đủ 4 bản APK, JAR/JAD, IPA, macOS DMG.
