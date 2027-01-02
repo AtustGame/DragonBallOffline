@@ -1,0 +1,115 @@
+name: Inspect5
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  scan4:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Dataflow scan v4 patched CFG
+        run: |
+          python3 - <<'PY'
+          import re
+          y=open('.github/workflows/inspect4.yml').read()
+          m=re.search(r"cat > /tmp/scan3.py <<'PY'\n(.*?)\n          PY\n",y,re.S)
+          src=m.group(1)
+          # dedent 10 spaces
+          lines=[l[10:] if l.startswith(' '*10) else l for l in src.splitlines()]
+          src='\n'.join(lines)+'\n'
+          src=src.replace("if s.startswith(':') and not s.startswith(':pswitch_data') and not s.startswith(':sswitch_data') and not s.startswith(':array_'):","if s.startswith(':'):")
+          insert='''            payload={}
+              for i,(lab,body) in enumerate(blocks):
+               if lab and ('_data_' in lab or lab.startswith(':array_')): payload[lab]=[s for s in body if s.startswith(':')]
+              payload_idx={i for i,(lab,_) in enumerate(blocks) if lab and ('_data_' in lab or lab.startswith(':array_'))}
+              for i,(lab,body) in enumerate(blocks):
+               for s in body:
+                mm=re.match(r'(?:packed-switch|sparse-switch)\\s+\\S+,\\s*(:\\S+)',s)
+                if mm:
+                 for t in payload.get(mm.group(1),[]):
+                  if t in label_idx: succ[i].add(label_idx[t])
+               succ[i]={j for j in succ[i] if j not in catch_handlers and j not in payload_idx}
+              for i in payload_idx: succ[i]=set()
+          '''
+          src=src.replace("            # switch payloads:",insert+"            # switch payloads:")
+          src=src.replace("              out=transfer(body,in_states[i])","              out={k:{'?'} for k in range(total)} if i in catch_handlers else transfer(body,in_states[i])")
+          src=src.replace("             if i in catch_handlers:","             if i in payload_idx: pass\n             elif i in catch_handlers:")
+          open('/tmp/scan4.py','w').write(src)
+          print('patched',len(src))
+          PY
+          python3 /tmp/scan4.py > /tmp/scan4-full.txt 2>&1; echo rc=$?
+          grep -E '^(DECL|FIELD|FINDING|\(|FIXABLE|FIXPAIR|TOTAL)' /tmp/scan4-full.txt | head -60
+          echo ===XM_XLE6_METHOD===; grep '^XM' /tmp/scan4-full.txt
+          echo ===DEF===; grep '^\[DEF\]' /tmp/scan4-full.txt | head -150
+          echo ===SUS===; grep '^\[SUS\]' /tmp/scan4-full.txt | head -80
+          echo ===REPO_XLE6_OWNER_LINES===; grep -rn 'Lx/xle6;->' smali_c21/x/xle6.smali | head -60; echo count_xle6_owner_in_xle6=$(grep -c 'Lx/xle6;->' smali_c21/x/xle6.smali)
+          grep -rn 'iget-wide.*Lx/xle6;->\|iput-wide.*Lx/xle6;->' smali_c21/ | head -60
+      - uses: actions/upload-artifact@v4
+        with:
+          name: scan4-report
+          path: |
+            /tmp/scan3-report.txt
+            /tmp/scan4-full.txt
+  assetdex:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Dexdump asset classes21
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set +e; ls -l tools/; mkdir -p /tmp/rel63; gh release download v1.0.63 -D /tmp/rel63 --pattern '*.apk'; sha256sum /tmp/rel63/*.apk; ls -l /tmp/rel63
+          cd /tmp && unzip -o -q /tmp/rel63/*.apk classes21.dex && ls -l classes21.dex && sha256sum classes21.dex
+          SDK=${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}; BT=$(ls -d $SDK/build-tools/* | sort -V | tail -1); echo BT=$BT; ls $BT | grep -i dex
+          $BT/dexdump -d classes21.dex > /tmp/dexdump21.txt 2>&1; echo dexdump_rc=$?; wc -l /tmp/dexdump21.txt; head -30 /tmp/dexdump21.txt
+          echo ===ASSET_x3u4J_refs===; grep -n 'x3u4:J' /tmp/dexdump21.txt | head -40; grep -c 'Lx/xle6;.x3u4:J' /tmp/dexdump21.txt; grep -c 'xle6.*x3u4' /tmp/dexdump21.txt
+          echo ===ASSET_xyhqJ_refs===; grep -n 'xyhq:J' /tmp/dexdump21.txt | head -20
+          echo ===REPO_COUNTS===; grep -c 'Lx/xle6;->x3u4:J' $GITHUB_WORKSPACE/smali_c21/x/xle6.smali; grep -rn 'Lx/xle6;->x3u4:J' $GITHUB_WORKSPACE/smali_c21/ | head -20
+  emulator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: KVM OCR download and write test script
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+          sudo apt-get update -qq && sudo apt-get install -y -qq tesseract-ocr > /dev/null && echo ocr_ready
+          mkdir -p /tmp/rel63 /tmp/rel62 /tmp/emu
+          gh release download v1.0.63 -D /tmp/rel63 --pattern '*.apk'; gh release download v1.0.62 -D /tmp/rel62 --pattern '*.apk'
+          ls -l /tmp/rel63 /tmp/rel62; sha256sum /tmp/rel63/*.apk /tmp/rel62/*.apk
+          cat > /tmp/emu_test.sh <<'EOS'
+          set +e
+          APK63=$(ls /tmp/rel63/*.apk); APK62=$(ls /tmp/rel62/*.apk); PKG=com.atust.ngocrongoffline
+          echo "APK63=$APK63 APK62=$APK62 PKG=$PKG"
+          echo "=== FRESH INSTALL 63 ==="; adb uninstall $PKG; adb install "$APK63"; echo install63_rc=$?
+          adb shell cmd package resolve-activity --brief $PKG; adb logcat -c
+          adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1; echo launch_rc=$?
+          sleep 60; echo PID=$(adb shell pidof $PKG)
+          adb shell dumpsys window windows | grep -E 'mCurrentFocus|mFocusedApp' | head -5
+          adb exec-out screencap -p > /tmp/emu/fresh63_60s.png; ls -l /tmp/emu/fresh63_60s.png
+          tesseract /tmp/emu/fresh63_60s.png stdout 2>/dev/null | head -60; echo ---OCR_END---
+          adb logcat -d > /tmp/emu/logcat_fresh63.txt; grep -iE 'FATAL|VerifyError|AndroidRuntime|Failed startApp|UnsatisfiedLink|dlopen' /tmp/emu/logcat_fresh63.txt | tail -80; echo ---LOG_END---
+          echo "=== REINSTALL SAME 63 KEEP DATA ==="; adb install -r "$APK63"; echo reinstall_rc=$?; adb logcat -c; adb shell am force-stop $PKG; adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1; sleep 30; echo PID=$(adb shell pidof $PKG); adb exec-out screencap -p > /tmp/emu/reinstall63_30s.png; tesseract /tmp/emu/reinstall63_30s.png stdout 2>/dev/null | head -40; echo ---OCR2_END---; adb logcat -d > /tmp/emu/logcat_reinstall63.txt; grep -iE 'FATAL|VerifyError|AndroidRuntime|Failed startApp' /tmp/emu/logcat_reinstall63.txt | tail -40
+          echo "=== UPGRADE 62 to 63 ==="; adb uninstall $PKG; adb install "$APK62"; echo install62_rc=$?; adb logcat -c; adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1; sleep 20; echo PID62=$(adb shell pidof $PKG); adb exec-out screencap -p > /tmp/emu/fresh62_20s.png; tesseract /tmp/emu/fresh62_20s.png stdout 2>/dev/null | head -40; echo ---OCR62_END---; adb logcat -d > /tmp/emu/logcat62.txt; grep -iE 'FATAL|VerifyError|AndroidRuntime|Failed startApp' /tmp/emu/logcat62.txt | tail -40
+          adb install -r "$APK63"; echo upgrade63_rc=$?; adb shell dumpsys package $PKG | grep -E 'versionCode|versionName|firstInstallTime|lastUpdateTime' | head
+          adb logcat -c; adb shell am force-stop $PKG; adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1; sleep 30; echo PID_AFTER_UPGRADE=$(adb shell pidof $PKG); adb exec-out screencap -p > /tmp/emu/after_upgrade_30s.png; tesseract /tmp/emu/after_upgrade_30s.png stdout 2>/dev/null | head -40; echo ---OCR3_END---; adb logcat -d > /tmp/emu/logcat_upgrade.txt; grep -iE 'FATAL|VerifyError|AndroidRuntime|Failed startApp|INSTALL_FAILED' /tmp/emu/logcat_upgrade.txt | tail -40; ls -l /tmp/emu
+          EOS
+          chmod +x /tmp/emu_test.sh; wc -l /tmp/emu_test.sh
+      - name: Emulator API34 current v1.0.63
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash /tmp/emu_test.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: emulator-evidence5
+          path: /tmp/emu/
