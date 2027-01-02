@@ -1,0 +1,18 @@
+name: Targeted
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Targeted owner fixes from ART log
+        run: |
+          set -e
+          grep -rn 'Lx/xki7;->x004:I' smali_c21/x/x9jw.smali || true
+          sed -i 's|Lx/xki7;->x004:I|Lx/xo5j;->x004:I|g' smali_c21/x/x9jw.smali
+          git diff --stat; git diff | head -60
+          git config user.name github-actions; git config user.email actions@github.com
+          git add smali_c21; git commit -m 'fix: x9jw x004 owner xki7 to xo5j (ART VerifyError)' || echo no_changes; git push
