@@ -1,0 +1,354 @@
+name: Inspect4
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  scan3:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Dataflow scan smali_c21
+        run: |
+          cat > /tmp/scan3.py <<'PY'
+          import os,re,collections
+          root='smali_c21'; classes={}
+          for dp,_,fs in os.walk(root):
+           for f in fs:
+            if not f.endswith('.smali'): continue
+            p=os.path.join(dp,f); cls=None;sup=None;ifaces=[];fields={};methods={};cur=None
+            for ln in open(p,errors='ignore'):
+             s=ln.strip()
+             m=re.match(r'\.class\s+(?:\S+\s+)*(L[^;]+;)',s)
+             if m: cls=m.group(1)
+             m=re.match(r'\.super\s+(L[^;]+;)',s)
+             if m: sup=m.group(1)
+             m=re.match(r'\.implements\s+(L[^;]+;)',s)
+             if m: ifaces.append(m.group(1))
+             m=re.match(r'\.field\s+(.*?)\s*([\w$<>]+):(\S+?)(?:\s*=.*)?$',s)
+             if m and cls: fields[m.group(2)+':'+m.group(3)]=('static' in m.group(1).split(),m.group(1))
+             m=re.match(r'\.method\s+(.*?)\s*([\w$<>]+)(\([^)]*\))(\S+)$',s)
+             if m and cls:
+              cur={'name':m.group(2),'proto':m.group(3),'ret':m.group(4),'flags':m.group(1),'body':[],'file':p}
+              methods[m.group(2)+m.group(3)+m.group(4)]=cur; continue
+             if s=='.end method': cur=None; continue
+             if cur is not None: cur['body'].append(s)
+            if cls: classes[cls]={'super':sup,'ifaces':ifaces,'fields':fields,'methods':methods,'file':p}
+          def ancestors(c,seen=None):
+           if seen is None: seen=[]
+           cur=c
+           while cur and cur not in seen:
+            seen.append(cur); info=classes.get(cur)
+            if not info: break
+            for i in info['ifaces']:
+             if i not in seen: ancestors(i,seen)
+            cur=info['super']
+           return seen
+          def find(owner,key,kind):
+           for a in ancestors(owner):
+            if a in classes and key in classes[a][kind]: return a,classes[a][kind][key]
+           return None
+          def complete(c): return all(a in classes or a=='Ljava/lang/Object;' for a in ancestors(c))
+          def assignable(src,dst):
+           if src in('?','PRIM') or not dst: return None
+           if src==dst or dst=='Ljava/lang/Object;': return True
+           if src.startswith('[') or dst.startswith('['):
+            if src.startswith('[') and dst in('Ljava/lang/Cloneable;','Ljava/io/Serializable;'): return True
+            if src.startswith('[') and dst.startswith('['): return assignable(src[1:],dst[1:]) if src[1] in'L[' else src==dst
+            return False
+           if not(src.startswith('L') and dst.startswith('L')): return src==dst
+           if src not in classes: return None
+           if dst in ancestors(src): return True
+           return False if complete(src) else None
+          def params_of(proto):
+           inner=proto[1:-1];out=[];i=0
+           while i<len(inner):
+            if inner[i]=='L': j=inner.index(';',i)+1;out.append(inner[i:j]);i=j
+            elif inner[i]=='[':
+             j=i
+             while inner[j]=='[': j+=1
+             j=inner.index(';',j)+1 if inner[j]=='L' else j+1;out.append(inner[i:j]);i=j
+            else: out.append(inner[i]);i+=1
+           return out
+          def cat(t): return 'wide' if t in('J','D') else 'object' if t[:1] in('L','[') else 'prim'
+          print('DECL xle6',classes.get('Lx/xle6;',{}).get('super'),classes.get('Lx/xle6;',{}).get('ifaces'))
+          print('DECL x6we',classes.get('Lx/x6we;',{}).get('super'),classes.get('Lx/x6we;',{}).get('ifaces'))
+          for c in('Lx/xle6;','Lx/x6we;'):
+           for k in('x3u4:J','xyhq:J'):
+            print('FIELD',c,k,classes.get(c,{}).get('fields',{}).get(k),'ancestors',ancestors(c))
+          FOP=re.compile(r'^(i|s)(get|put)(-wide|-object|-boolean|-byte|-char|-short)?\s+(\S+)(?:,\s*(\S+))?,\s*(L[^;]+;)->([\w$<>]+):(\S+)$')
+          IOP=re.compile(r'^invoke-(virtual|direct|static|interface|super)(?:/range)?\s+\{([^}]*)\},\s*(L[^;]+;)->([\w$<>]+)(\([^)]*\))(\S+)$')
+          findings=[]; fixable=[]
+          def add(sev,kind,where,detail): findings.append((sev,kind,where,detail))
+          for cls,info in classes.items():
+           for mk,meth in info['methods'].items():
+            where=f"{meth['file']} {cls}->{mk}"; ps=params_of(meth['proto']); is_static='static' in meth['flags'].split()
+            slots=(0 if is_static else 1)+sum(2 if p in('J','D') else 1 for p in ps); total=None;locals_n=None
+            for s in meth['body']:
+             mm=re.match(r'\.(registers|locals)\s+(\d+)',s)
+             if mm:
+              if mm.group(1)=='registers': total=int(mm.group(2))
+              else: locals_n=int(mm.group(2))
+            if total is None: total=(locals_n or 0)+slots
+            def rn(r): return int(r[1:]) if r[:1]=='v' else total-slots+int(r[1:]) if r[:1]=='p' else None
+            entry={}
+            if not is_static: entry[rn('p0')]={cls}
+            idx=0 if is_static else 1
+            for p in ps: entry[rn('p'+str(idx))]={p if cat(p)=='object' else 'PRIM'}; idx+=2 if p in('J','D') else 1
+            # blocks
+            blocks=[]; cur=[]; curlabel=None
+            for s in meth['body']:
+             if s.startswith(':') and not s.startswith(':pswitch_data') and not s.startswith(':sswitch_data') and not s.startswith(':array_'):
+              if cur or curlabel: blocks.append((curlabel,cur))
+              curlabel=s; cur=[]
+             else: cur.append(s)
+            blocks.append((curlabel,cur))
+            label_idx={lab:i for i,(lab,_) in enumerate(blocks) if lab}
+            catch_handlers=set()
+            succ=[set() for _ in blocks]
+            for i,(lab,body) in enumerate(blocks):
+             fall=True
+             for s in body:
+              mm=re.match(r'\.catch(?:all)?\s+(?:\S+\s+)?\{[^}]*\}\s+(:\S+)',s)
+              if mm and mm.group(1) in label_idx: catch_handlers.add(label_idx[mm.group(1)])
+              mm=re.match(r'goto(?:/\S+)?\s+(:\S+)',s)
+              if mm:
+               if mm.group(1) in label_idx: succ[i].add(label_idx[mm.group(1)])
+               fall=False
+              mm=re.match(r'if-\S+\s+.*?,\s*(:\S+)$',s)
+              if mm and mm.group(1) in label_idx: succ[i].add(label_idx[mm.group(1)])
+              if s.startswith('return') or s.startswith('throw '): fall=False
+              if 'packed-switch' in s or 'sparse-switch' in s: fall=True
+             # switch payload targets anywhere in method body handled below globally
+             if fall and i+1<len(blocks): succ[i].add(i+1)
+            # switch payloads: labels inside .packed-switch/.sparse-switch blocks - approximate: all blocks can go to payload-listed labels? skip (types usually prim)
+            def transfer(body,state,collect=False):
+             st={k:set(v) for k,v in state.items()}; last_ret=None
+             def known(r):
+              n=rn(r) if r else None; return st.get(n,set()) if n is not None else set()
+             def setr(r,types):
+              n=rn(r)
+              if n is not None: st[n]=set(types)
+             def check(r,dst,what,line,fixkey=None,fixkind=None):
+              if not collect: return
+              types=known(r)
+              if not types or '?' in types: return
+              res=[assignable(t,dst) for t in types]
+              if all(x is False for x in res):
+               add('DEF',what,where,f"reg {r} known={sorted(types)} not-assignable-to {dst} :: {line}")
+               if fixkey:
+                decls=set()
+                for t in types:
+                 fd=find(t,fixkey,fixkind)
+                 if fd: decls.add(fd[0])
+                if len(decls)==1: fixable.append((where,line,dst,decls.pop(),sorted(types)))
+              elif any(x is False for x in res) and not any(x is True for x in res):
+               add('SUS',what,where,f"reg {r} known={sorted(types)} maybe-not-assignable-to {dst} :: {line}")
+             for s in body:
+              if s.startswith('.') or s.startswith('#') or not s or s.startswith(':'): continue
+              fm=FOP.match(s)
+              if fm:
+               scope,op,suffix,r1,r2,owner,name,ftype=fm.groups(); key=name+':'+ftype
+               if collect:
+                want='wide' if suffix=='-wide' else 'object' if suffix=='-object' else 'prim'
+                if cat(ftype)!=want: add('DEF','field-opcode-type',where,s)
+                if owner in classes:
+                 found=find(owner,key,'fields')
+                 if found:
+                  decl,(fstatic,fflags)=found
+                  if scope=='s' and not fstatic: add('DEF','sget-on-instance',where,f"{s} decl={decl} flags={fflags}")
+                  if scope=='i' and fstatic: add('DEF','iget-on-static',where,f"{s} decl={decl} flags={fflags}")
+                 else: add('DEF' if complete(owner) else 'SUS','field-not-in-owner',where,f"{s} anc={ancestors(owner)}")
+                if scope=='i': check(r2,owner,'field-receiver',s,key,'fields')
+                if op=='put' and suffix=='-object': check(r1,ftype,'put-object-value',s)
+               if op=='get': setr(r1,{ftype} if suffix=='-object' else {'PRIM'})
+               continue
+              im=IOP.match(s)
+              if im:
+               kind,regs,owner,name,proto,ret=im.groups(); key=name+proto+ret; ps2=params_of(proto)
+               regs=regs.strip(); rlist=[]
+               if regs:
+                if '..' in regs:
+                 a,b=[x.strip() for x in regs.split('..')]; rlist=[a[0]+str(i) for i in range(int(a[1:]),int(b[1:])+1)]
+                else: rlist=[x.strip() for x in regs.split(',')]
+               if collect:
+                if owner in classes:
+                 found=find(owner,key,'methods')
+                 if found:
+                  decl,dm=found; ds='static' in dm['flags'].split()
+                  if kind=='static' and not ds: add('DEF','invoke-static-on-instance',where,f"{s} decl={decl} flags={dm['flags']}")
+                  if kind!='static' and ds: add('DEF','invoke-instance-on-static',where,f"{s} decl={decl} flags={dm['flags']}")
+                 else: add('DEF' if complete(owner) else 'SUS','method-not-in-owner',where,f"{s} anc={ancestors(owner)}")
+                pos=0
+                if kind!='static' and rlist: check(rlist[0],owner,'invoke-receiver',s,key,'methods'); pos=1
+                for p in ps2:
+                 if pos<len(rlist):
+                  if cat(p)=='object': check(rlist[pos],p,'invoke-arg',s)
+                  else:
+                   types=known(rlist[pos])
+                   if types and '?' not in types and all(cat(t)=='object' for t in types): add('DEF','invoke-arg-object-vs-prim',where,f"reg {rlist[pos]} known={sorted(types)} param={p} :: {s}")
+                 pos+=2 if p in('J','D') else 1
+               last_ret=ret; continue
+              mm=re.match(r'move-result-object\s+(\S+)',s)
+              if mm: setr(mm.group(1),{last_ret} if last_ret else {'?'}); continue
+              mm=re.match(r'move-result(?:-wide)?\s+(\S+)',s)
+              if mm: setr(mm.group(1),{'PRIM'}); continue
+              mm=re.match(r'move-exception\s+(\S+)',s)
+              if mm: setr(mm.group(1),{'Ljava/lang/Throwable;'}); continue
+              mm=re.match(r'new-instance\s+(\S+),\s*(L[^;]+;)',s)
+              if mm: setr(mm.group(1),{mm.group(2)}); continue
+              mm=re.match(r'check-cast\s+(\S+),\s*(\S+)',s)
+              if mm: setr(mm.group(1),{mm.group(2)}); continue
+              mm=re.match(r'const-string(?:/jumbo)?\s+(\S+),',s)
+              if mm: setr(mm.group(1),{'Ljava/lang/String;'}); continue
+              mm=re.match(r'const-class\s+(\S+),',s)
+              if mm: setr(mm.group(1),{'Ljava/lang/Class;'}); continue
+              mm=re.match(r'new-array\s+(\S+),\s*\S+,\s*(\S+)',s)
+              if mm: setr(mm.group(1),{mm.group(2)}); continue
+              mm=re.match(r'filled-new-array(?:/range)?\s+\{[^}]*\},\s*(\S+)',s)
+              if mm: last_ret=mm.group(1); continue
+              mm=re.match(r'move-object(?:/\S+)?\s+(\S+),\s*(\S+)',s)
+              if mm: setr(mm.group(1),known(mm.group(2)) or {'?'}); continue
+              mm=re.match(r'aget-object\s+(\S+),\s*(\S+),',s)
+              if mm:
+               types=known(mm.group(2)); out={t[1:] for t in types if t.startswith('[')}; setr(mm.group(1),out or {'?'}); continue
+              mm=re.match(r'aput-object\s+(\S+),\s*(\S+),',s)
+              if mm:
+               if collect:
+                for t in known(mm.group(2)):
+                 if t.startswith('['): check(mm.group(1),t[1:],'aput-object-value',s)
+               continue
+              mm=re.match(r'return-object\s+(\S+)',s)
+              if mm:
+               if collect: check(mm.group(1),meth['ret'],'return-object',s)
+               continue
+              mm=re.match(r'(?:const|move|aget|instance-of|array-length|neg-|not-|int-to-|long-to-|float-to-|double-to-|byte-to-|char-to-|short-to-|add-|sub-|mul-|div-|rem-|and-|or-|xor-|shl-|shr-|ushr-|cmp)[\w/-]*\s+(\S+?)(?:,|\s|$)',s)
+              if mm and re.match(r'[vp]\d+$',mm.group(1)): setr(mm.group(1),{'PRIM'})
+             return st
+            in_states=[dict() for _ in blocks]; in_states[0]={k:set(v) for k,v in entry.items()}
+            for _ in range(30):
+             changed=False
+             for i,(lab,body) in enumerate(blocks):
+              out=transfer(body,in_states[i])
+              for j in succ[i]:
+               for k,v in out.items():
+                old=in_states[j].get(k,set())
+                if not v<=old: in_states[j][k]=old|v; changed=True
+             if not changed: break
+            for i,(lab,body) in enumerate(blocks):
+             if i in catch_handlers:
+              # handler state incomplete: add unknown to all regs to avoid false DEF, still collect existence checks
+              st={k:{'?'} for k in range(total)}
+              transfer(body,st,collect=True)
+             else:
+              transfer(body,in_states[i],collect=True)
+            if cls=='Lx/xle6;' and mk.startswith('x3u4(Ljava/io/DataInputStream;)'):
+             print('=== XLE6_METHOD ===',where)
+             for lab,body in blocks:
+              for s in body: print('XM',s)
+          cnt=collections.Counter((a,b) for a,b,_,_ in findings)
+          print('FINDING COUNTS')
+          for k,v in sorted(cnt.items()): print(k,v)
+          print('FIXABLE_OWNER',len(fixable))
+          fc=collections.Counter((o,d) for _,_,o,d,_ in fixable)
+          for k,v in fc.most_common(40): print('FIXPAIR',k,v)
+          with open('/tmp/scan3-report.txt','w') as out:
+           for sev,kind,where,detail in findings: out.write(f"[{sev}] {kind} {where} :: {detail}\n")
+           out.write('FIXABLE\n')
+           for w,l,o,d,t in fixable: out.write(f"{w} :: {l} owner {o} -> {d} recv {t}\n")
+          for sev,kind,where,detail in findings:
+           if sev=='DEF': print(f"[DEF] {kind} {where} :: {detail}")
+          print('--- SUS ---')
+          for sev,kind,where,detail in [x for x in findings if x[0]=='SUS'][:150]: print(f"[SUS] {kind} {where} :: {detail}")
+          print('TOTAL',len(findings))
+          PY
+          python3 /tmp/scan3.py > /tmp/scan3-full.txt 2>&1; echo rc=$?; grep -E '^(DECL|FIELD|FINDING|\(|FIXABLE|FIXPAIR|TOTAL|---)' /tmp/scan3-full.txt | head -80; echo ===DEF_HEAD===; grep '^\[DEF\]' /tmp/scan3-full.txt | head -120; echo ===SUS_HEAD===; grep '^\[SUS\]' /tmp/scan3-full.txt | head -80
+      - uses: actions/upload-artifact@v4
+        with:
+          name: scan3-report
+          path: |
+            /tmp/scan3-report.txt
+            /tmp/scan3-full.txt
+  assetdex:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Baksmali asset classes21 vs repo
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set +e; mkdir -p /tmp/rel63; gh release download v1.0.63 -D /tmp/rel63 --pattern '*.apk'; ls -l /tmp/rel63; sha256sum /tmp/rel63/*.apk
+          mkdir -p /tmp/bak; gh release download -R google/smali -D /tmp/bak --pattern 'baksmali*jar' ; ls -l /tmp/bak
+          cd /tmp && unzip -o -q /tmp/rel63/*.apk classes21.dex && ls -l classes21.dex && sha256sum classes21.dex
+          JAR=$(ls /tmp/bak/*.jar | head -1); echo JAR=$JAR; java -jar "$JAR" d classes21.dex -o /tmp/dex21out; echo bak_rc=$?; find /tmp/dex21out -name '*.smali' | wc -l
+          echo --xle6-asset--; grep -rn 'xle6' /tmp/dex21out/x/xle6.smali | head -5; grep -c 'Lx/xle6;->x3u4:J' /tmp/dex21out/x/xle6.smali; grep -c 'Lx/x6we;->x3u4:J' /tmp/dex21out/x/xle6.smali; grep -n 'x3u4:J\|xyhq:J' /tmp/dex21out/x/xle6.smali | head -40
+          echo --xle6-repo--; grep -c 'Lx/xle6;->x3u4:J' $GITHUB_WORKSPACE/smali_c21/x/xle6.smali; grep -c 'Lx/x6we;->x3u4:J' $GITHUB_WORKSPACE/smali_c21/x/xle6.smali; grep -n 'x3u4:J\|xyhq:J' $GITHUB_WORKSPACE/smali_c21/x/xle6.smali | head -40
+          python3 - <<'PY'
+          import os
+          def norm(p):
+           out=[]
+           for ln in open(p,errors='ignore'):
+            s=ln.strip()
+            if not s or s.startswith('#') or s.startswith(('.line','.prologue','.source')): continue
+            out.append(s)
+           return out
+          a='/tmp/dex21out'; b=os.environ['GITHUB_WORKSPACE']+'/smali_c21'
+          af={os.path.relpath(os.path.join(dp,f),a) for dp,_,fs in os.walk(a) for f in fs}
+          bf={os.path.relpath(os.path.join(dp,f),b) for dp,_,fs in os.walk(b) for f in fs}
+          print('asset_files',len(af),'repo_files',len(bf),'only_asset',sorted(af-bf)[:10],'only_repo',sorted(bf-af)[:10])
+          diff=0
+          for rel in sorted(af&bf):
+           na,nb=norm(os.path.join(a,rel)),norm(os.path.join(b,rel))
+           if na!=nb:
+            diff+=1
+            if diff<=10:
+             print('DIFF',rel,len(na),len(nb))
+             for x in sorted(set(na)-set(nb))[:8]: print(' ASSET_ONLY',x)
+             for x in sorted(set(nb)-set(na))[:8]: print(' REPO_ONLY',x)
+          print('DIFF_FILES',diff)
+          PY
+  emulator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: KVM and OCR
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+          sudo apt-get update -qq && sudo apt-get install -y -qq tesseract-ocr > /dev/null && echo ocr_ready
+      - name: Download APKs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/rel63 /tmp/rel62 /tmp/emu
+          gh release download v1.0.63 -D /tmp/rel63 --pattern '*.apk'; gh release download v1.0.62 -D /tmp/rel62 --pattern '*.apk'
+          ls -l /tmp/rel63 /tmp/rel62; sha256sum /tmp/rel63/*.apk /tmp/rel62/*.apk
+      - name: Emulator API34 current v1.0.63 correct package
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: |
+            set +e
+            APK63=$(ls /tmp/rel63/*.apk); APK62=$(ls /tmp/rel62/*.apk); PKG=com.atust.ngocrongoffline
+            echo "=== FRESH INSTALL 63 ==="; adb uninstall $PKG; adb install "$APK63"; echo install63_rc=$?
+            adb shell cmd package resolve-activity --brief $PKG; adb logcat -c
+            adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1; echo launch_rc=$?
+            sleep 60; echo PID=$(adb shell pidof $PKG)
+            adb shell dumpsys window windows | grep -E 'mCurrentFocus|mFocusedApp' | head -5
+            adb exec-out screencap -p > /tmp/emu/fresh63_60s.png; ls -l /tmp/emu/fresh63_60s.png
+            tesseract /tmp/emu/fresh63_60s.png stdout 2>/dev/null | head -60; echo ---OCR_END---
+            adb logcat -d > /tmp/emu/logcat_fresh63.txt; grep -iE 'FATAL|VerifyError|AndroidRuntime|Failed startApp|UnsatisfiedLink|dlopen' /tmp/emu/logcat_fresh63.txt | tail -80; echo ---LOG_END---
+            echo "=== REINSTALL SAME 63 KEEP DATA ==="; adb install -r "$APK63"; echo reinstall_rc=$?; adb logcat -c; adb shell am force-stop $PKG; adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1; sleep 30; echo PID=$(adb shell pidof $PKG); adb exec-out screencap -p > /tmp/emu/reinstall63_30s.png; tesseract /tmp/emu/reinstall63_30s.png stdout 2>/dev/null | head -40; echo ---OCR2_END---; adb logcat -d > /tmp/emu/logcat_reinstall63.txt; grep -iE 'FATAL|VerifyError|AndroidRuntime|Failed startApp' /tmp/emu/logcat_reinstall63.txt | tail -40
+            echo "=== UPGRADE 62 to 63 ==="; adb uninstall $PKG; adb install "$APK62"; echo install62_rc=$?; adb logcat -c; adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1; sleep 20; echo PID62=$(adb shell pidof $PKG); adb exec-out screencap -p > /tmp/emu/fresh62_20s.png; tesseract /tmp/emu/fresh62_20s.png stdout 2>/dev/null | head -40; echo ---OCR62_END---; adb logcat -d > /tmp/emu/logcat62.txt; grep -iE 'FATAL|VerifyError|AndroidRuntime|Failed startApp' /tmp/emu/logcat62.txt | tail -40
+            adb install -r "$APK63"; echo upgrade63_rc=$?; adb shell dumpsys package $PKG | grep -E 'versionCode|versionName|firstInstallTime|lastUpdateTime' | head
+            adb logcat -c; adb shell am force-stop $PKG; adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1; sleep 30; echo PID_AFTER_UPGRADE=$(adb shell pidof $PKG); adb exec-out screencap -p > /tmp/emu/after_upgrade_30s.png; tesseract /tmp/emu/after_upgrade_30s.png stdout 2>/dev/null | head -40; echo ---OCR3_END---; adb logcat -d > /tmp/emu/logcat_upgrade.txt; grep -iE 'FATAL|VerifyError|AndroidRuntime|Failed startApp|INSTALL_FAILED' /tmp/emu/logcat_upgrade.txt | tail -40; ls -l /tmp/emu
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: emulator-evidence4
+          path: /tmp/emu/
