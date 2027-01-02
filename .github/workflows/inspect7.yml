@@ -1,0 +1,56 @@
+name: Inspect7
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  scan5:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Dataflow scan v5 terminator and wide fixes
+        run: |
+          python3 - <<'PY'
+          import re
+          y=open('.github/workflows/inspect6.yml').read()
+          code=re.search(r"python3 - <<'PY'\n(.*?)\n          PY\n          python3 /tmp/scan4.py",y,re.S).group(1)
+          code='\n'.join(l[10:] if l.startswith(' '*10) else l for l in code.splitlines())
+          exec(code)
+          src=open('/tmp/scan4.py').read()
+          src=src.replace("""             else: cur.append(s)""","""             else:
+                cur.append(s)
+                if re.match(r'(return|throw|goto)(\\s|/|$)',s):
+                 blocks.append((curlabel,cur)); curlabel=None; cur=[]""")
+          src=src.replace("out={k:{'?'} for k in range(total)} if i in catch_handlers else transfer(body,in_states[i])","out={k:{'?'} for k in range(total)} if i in catch_handlers else {} if not in_states[i] and i!=0 else transfer(body,in_states[i])")
+          src=src.replace("if i in payload_idx: pass","if i in payload_idx or (not in_states[i] and i!=0 and i not in catch_handlers): pass")
+          src=src.replace("if op=='get': setr(r1,{ftype} if suffix=='-object' else {'PRIM'})","""if op=='get':
+                setr(r1,{ftype} if suffix=='-object' else {'PRIM'})
+                if suffix=='-wide': setr(r1[0]+str(int(r1[1:])+1),{'PRIM'})""")
+          src=src.replace("mm=re.match(r'move-result(?:-wide)?\\s+(\\S+)',s)\n             if mm: setr(mm.group(1),{'PRIM'}); continue","""mm=re.match(r'move-result(-wide)?\\s+(\\S+)',s)
+             if mm:
+              setr(mm.group(2),{'PRIM'})
+              if mm.group(1): setr(mm.group(2)[0]+str(int(mm.group(2)[1:])+1),{'PRIM'})
+              continue""")
+          src=src.replace("# generic dest kill","""mm=re.match(r'(?:move-wide|const-wide|aget-wide)[\\w/-]*\\s+(\\S+?)(?:,|\\s|$)',s)
+             if mm and re.match(r'[vp]\\d+$',mm.group(1)):
+              setr(mm.group(1),{'PRIM'}); setr(mm.group(1)[0]+str(int(mm.group(1)[1:])+1),{'PRIM'}); continue
+             # generic dest kill""")
+          src=src.replace("for p in ps: entry[rn('p'+str(idx))]={p if cat(p)=='object' else 'PRIM'}; idx+=2 if p in('J','D') else 1","""for p in ps:
+             entry[rn('p'+str(idx))]={p if cat(p)=='object' else 'PRIM'}
+             if p in('J','D'): entry[rn('p'+str(idx+1))]={'PRIM'}
+             idx+=2 if p in('J','D') else 1""")
+          open('/tmp/scan5.py','w').write(src); print('scan5 patched',len(src))
+          PY
+          python3 /tmp/scan5.py > /tmp/scan5-full.txt 2>&1; echo rc=$?; tail -5 /tmp/scan5-full.txt
+          grep -E '^(DECL|FIELD|FINDING|\(|FIXABLE|FIXPAIR|TOTAL)' /tmp/scan5-full.txt
+          echo ===DEF_BY_DIR===; grep '^\[DEF\]' /tmp/scan3-report.txt | sed -E 's/^\[DEF\] ([a-z-]+) smali_c21\/([^/]+)\/.*/\2 \1/' | sort | uniq -c | sort -rn | head -40
+          echo def_x=$(grep -c '^\[DEF\].*smali_c21/x/' /tmp/scan3-report.txt) sus_x=$(grep -c '^\[SUS\].*smali_c21/x/' /tmp/scan3-report.txt) fix_x=$(sed -n '/^FIXABLE$/,$p' /tmp/scan3-report.txt | grep -c 'smali_c21/x/')
+          echo ===DEF_X===; grep '^\[DEF\].*smali_c21/x/' /tmp/scan3-report.txt | head -100
+          echo ===FIXABLE_X===; sed -n '/^FIXABLE$/,$p' /tmp/scan3-report.txt | grep 'smali_c21/x/' | head -100
+          echo ===STATIC_ETC===; grep -E 'iget-on-static|sget-on-instance|invoke-static-on-instance|invoke-instance-on-static|field-not-in-owner|method-not-in-owner' /tmp/scan3-report.txt | head -40
+      - uses: actions/upload-artifact@v4
+        with:
+          name: scan5-report
+          path: |
+            /tmp/scan3-report.txt
+            /tmp/scan5-full.txt
