@@ -1,0 +1,18 @@
+name: Inspect9
+on:
+  workflow_dispatch:
+permissions:
+  actions: read
+  contents: read
+jobs:
+  readlog:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Read emulator artifact logcat
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/emuart; gh run download 53243415117 -R AtustGame/DragonBallOffline -n emulator-fixed2 -D /tmp/emuart; find /tmp/emuart -type f -ls
+          echo ===LOG_FIXED_FILTER===; grep -iE 'FATAL|VerifyError|AndroidRuntime|Failed startApp|UnsatisfiedLink|Caused by' /tmp/emuart/logcat_fixed.txt | head -80
+          echo ===LOG_COMPILE_FILTER===; grep -iE 'VerifyError|Verifier rejected|Failed to verify' /tmp/emuart/logcat_compile.txt | sort | uniq -c | head -80
+          echo ===LOG_FIXED_TAIL===; tail -40 /tmp/emuart/logcat_fixed.txt
