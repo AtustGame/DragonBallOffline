@@ -15489,7 +15489,7 @@
 
     move v5, v15
 
-    iget v0, v8, Lx/xo5j;->x004:I
+    iget v0, v8, Lx/xki7;->x004:I
 
     const/4 v6, 0x1
 
@@ -15501,7 +15501,7 @@
 
     invoke-direct {v1}, Ljava/lang/StringBuffer;-><init>()V
 
-    iget v2, v8, Lx/xo5j;->x004:I
+    iget v2, v8, Lx/xki7;->x004:I
 
     invoke-virtual {v1, v2}, Ljava/lang/StringBuffer;->append(I)Ljava/lang/StringBuffer;
 
