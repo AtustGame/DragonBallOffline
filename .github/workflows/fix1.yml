@@ -1,0 +1,105 @@
+name: Fix1
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  fixbuild:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply provable owner fixes and build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          python3 - <<'PY'
+          import re
+          y=open('.github/workflows/inspect8.yml').read()
+          code=re.search(r"python3 - <<'PY'\n(.*?)\n          PY\n          python3 /tmp/scan6.py",y,re.S).group(1)
+          code='\n'.join(l[10:] if l.startswith(' '*10) else l for l in code.splitlines())
+          exec(code)
+          PY
+          python3 /tmp/scan6.py > /tmp/scan6-full.txt 2>&1; grep -E '^(FIXABLE|TOTAL)' /tmp/scan6-full.txt
+          python3 - <<'PY'
+          import re,collections
+          report=open('/tmp/scan3-report.txt').read().splitlines()
+          fixes=[]
+          in_fix=False
+          for ln in report:
+           if ln=='FIXABLE': in_fix=True; continue
+           if not in_fix: continue
+           m=re.match(r'(\S+) .*? :: (.*) owner (L[^;]+;) -> (L[^;]+;) recv ',ln)
+           if m: fixes.append(m.groups())
+          print('fixable parsed',len(fixes))
+          byfile=collections.defaultdict(list)
+          for f,line,owner,decl in fixes: byfile[f].append((line,owner,decl))
+          applied=0; skipped=0
+          for f,items in byfile.items():
+           txt=open(f).read().splitlines(True)
+           for line,owner,decl in items:
+            done=False
+            for i,l in enumerate(txt):
+             if l.strip()==line and owner+'->' in l:
+              txt[i]=l.replace(owner+'->',decl+'->',1); applied+=1; done=True; break
+            if not done: skipped+=1; print('SKIP',f,line,owner,decl)
+           open(f,'w').writelines(txt)
+          print('applied',applied,'skipped',skipped)
+          PY
+          git diff --stat; git diff | head -200
+          git config user.name github-actions; git config user.email actions@github.com
+          git add smali_c21; git commit -m 'fix: correct field/method owners (xle6 x3u4 and provable scan fixes)' || echo no_changes
+          git push
+          python3 - <<'PY'
+          import re
+          y=open('.github/workflows/build-apk.yml').read()
+          # extract the big run block of Build APK step: from 'run: |' after 'Build APK' to next step '- name: Upload'
+          m=re.search(r'- name: Build APK.*?run: \|\n(.*?)\n      - name: Upload',y,re.S)
+          script=m.group(1)
+          lines=[l[10:] if l.startswith(' '*10) else l for l in script.splitlines()]
+          open('/tmp/build.sh','w').write('\n'.join(lines)+'\n')
+          print('build script lines',len(lines))
+          PY
+          head -20 /tmp/build.sh; bash -e /tmp/build.sh; ls -lh *.apk; sha256sum *.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fixed-apk
+          path: '*.apk'
+  emulator:
+    needs: fixbuild
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: fixed-apk
+          path: /tmp/fixed
+      - name: KVM OCR and write test script
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+          sudo apt-get update -qq && sudo apt-get install -y -qq tesseract-ocr > /dev/null && echo ocr_ready; ls -lh /tmp/fixed; sha256sum /tmp/fixed/*.apk; mkdir -p /tmp/emu
+          cat > /tmp/emu_test.sh <<'EOS'
+          set +e
+          APK=$(ls /tmp/fixed/*.apk | head -1); PKG=com.atust.ngocrongoffline; echo APK=$APK
+          adb uninstall $PKG; adb install "$APK"; echo install_rc=$?; adb logcat -c
+          adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1; sleep 60; echo PID=$(adb shell pidof $PKG)
+          adb shell dumpsys window windows | grep -E 'mCurrentFocus|mFocusedApp' | head -5
+          adb exec-out screencap -p > /tmp/emu/fixed_60s.png; ls -l /tmp/emu/fixed_60s.png; tesseract /tmp/emu/fixed_60s.png stdout 2>/dev/null | head -60; echo ---OCR_END---
+          adb logcat -d > /tmp/emu/logcat_fixed.txt; grep -iE 'FATAL|VerifyError|AndroidRuntime|Failed startApp|UnsatisfiedLink' /tmp/emu/logcat_fixed.txt | tail -60; echo ---LOG_END---
+          echo ===COMPILE_VERIFY_ALL===; adb shell cmd package compile -m verify -f $PKG; echo compile_rc=$?; adb logcat -d > /tmp/emu/logcat_compile.txt; grep -iE 'VerifyError|Verifier rejected|Failed to verify' /tmp/emu/logcat_compile.txt | sort | uniq -c | head -60; echo ---COMPILE_LOG_END---
+          EOS
+      - name: Emulator API34 fixed APK
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash /tmp/emu_test.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: emulator-fixed1
+          path: /tmp/emu/
