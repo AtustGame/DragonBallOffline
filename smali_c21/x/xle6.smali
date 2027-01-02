@@ -8448,7 +8448,7 @@
     goto/16 :goto_1d3
 
     :cond_8b
-    iget v5, v0, Lx/xyhq;->x9io:I
+    iget v5, v0, Lx/x6we;->x9io:I
 
     if-gtz v5, :cond_96
 
@@ -8528,7 +8528,7 @@
 
     if-eq v5, v7, :cond_1bb
 
-    iget v5, v0, Lx/xyhq;->x9io:I
+    iget v5, v0, Lx/x6we;->x9io:I
 
     if-gtz v5, :cond_d6
 
@@ -36489,7 +36489,7 @@
 
     move-result-object v5
 
-    iget v7, v0, Lx/xyhq;->x9io:I
+    iget v7, v0, Lx/x6we;->x9io:I
 
     if-gtz v7, :cond_14
 
@@ -41961,9 +41961,9 @@
 
     move-result v3
 
-    iput v3, v2, Lx/xyhq;->xm61:I
+    iput v3, v2, Lx/xjx9;->xm61:I
 
-    iget v3, v2, Lx/xyhq;->xm61:I
+    iget v3, v2, Lx/xjx9;->xm61:I
 
     invoke-static {v3}, Lx/xle6;->x9xs(I)B
 
@@ -53273,7 +53273,7 @@
 
     move-result-wide p2
 
-    iget v3, v0, Lx/xyhq;->x9io:I
+    iget v3, v0, Lx/x6we;->x9io:I
 
     int-to-long v3, v3
 

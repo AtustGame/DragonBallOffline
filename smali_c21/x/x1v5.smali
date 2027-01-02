@@ -2544,7 +2544,7 @@
 
     if-ne v0, v1, :cond_9
 
-    iget v0, p0, Lx/xyhq;->xv4z:I
+    iget v0, p0, Lx/xfpm;->xv4z:I
 
     if-eq v0, v1, :cond_29
 
@@ -4225,7 +4225,7 @@
 
     if-ne v0, v3, :cond_93
 
-    iget p0, p0, Lx/xyhq;->x1oh:I
+    iget p0, p0, Lx/xfpm;->x1oh:I
 
     invoke-static {p0}, Lx/xo9l;->xyhq(I)V
 
