@@ -1,0 +1,80 @@
+name: Inspect6
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Analyze scan by package and baksmali diff
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import re
+          y=open('.github/workflows/inspect4.yml').read()
+          src=re.search(r"cat > /tmp/scan3.py <<'PY'\n(.*?)\n          PY\n",y,re.S).group(1)
+          src='\n'.join(l[10:] if l.startswith(' '*10) else l for l in src.splitlines())+'\n'
+          src=src.replace("if s.startswith(':') and not s.startswith(':pswitch_data') and not s.startswith(':sswitch_data') and not s.startswith(':array_'):","if s.startswith(':'):")
+          insert='''            payload={}
+              for i,(lab,body) in enumerate(blocks):
+               if lab and ('_data_' in lab or lab.startswith(':array_')): payload[lab]=[s for s in body if s.startswith(':')]
+              payload_idx={i for i,(lab,_) in enumerate(blocks) if lab and ('_data_' in lab or lab.startswith(':array_'))}
+              for i,(lab,body) in enumerate(blocks):
+               for s in body:
+                mm=re.match(r'(?:packed-switch|sparse-switch)\\s+\\S+,\\s*(:\\S+)',s)
+                if mm:
+                 for t in payload.get(mm.group(1),[]):
+                  if t in label_idx: succ[i].add(label_idx[t])
+               succ[i]={j for j in succ[i] if j not in catch_handlers and j not in payload_idx}
+              for i in payload_idx: succ[i]=set()
+          '''
+          src=src.replace("            # switch payloads:",insert+"            # switch payloads:")
+          src=src.replace("              out=transfer(body,in_states[i])","              out={k:{'?'} for k in range(total)} if i in catch_handlers else transfer(body,in_states[i])")
+          src=src.replace("             if i in catch_handlers:","             if i in payload_idx: pass\n             elif i in catch_handlers:")
+          # suppress XM dump
+          src=re.sub(r"if cls=='Lx/xle6;'.*?print\('XM',s\)\n",'',src,flags=re.S)
+          open('/tmp/scan4.py','w').write(src); print('patched',len(src))
+          PY
+          python3 /tmp/scan4.py > /tmp/scan4-full.txt 2>&1; echo rc=$?
+          grep -E '^(DECL|FIELD|FINDING|\(|FIXABLE|FIXPAIR|TOTAL)' /tmp/scan4-full.txt
+          echo ===DEF_BY_DIR===; grep '^\[DEF\]' /tmp/scan3-report.txt | sed -E 's/^\[DEF\] ([a-z-]+) smali_c21\/([^/]+)\/.*/\2 \1/' | sort | uniq -c | sort -rn | head -40
+          echo ===DEF_X===; grep '^\[DEF\].*smali_c21/x/' /tmp/scan3-report.txt | head -120; echo def_x_count=$(grep -c '^\[DEF\].*smali_c21/x/' /tmp/scan3-report.txt)
+          echo ===SUS_X===; grep '^\[SUS\].*smali_c21/x/' /tmp/scan3-report.txt | head -60; echo sus_x_count=$(grep -c '^\[SUS\].*smali_c21/x/' /tmp/scan3-report.txt)
+          echo ===FIXABLE_X===; sed -n '/^FIXABLE$/,$p' /tmp/scan3-report.txt | grep 'smali_c21/x/' | head -120; echo fix_x_count=$(sed -n '/^FIXABLE$/,$p' /tmp/scan3-report.txt | grep -c 'smali_c21/x/')
+          echo ===STATIC_MISMATCH_ALL===; grep -E 'iget-on-static|sget-on-instance|invoke-static-on-instance|invoke-instance-on-static|field-not-in-owner|method-not-in-owner' /tmp/scan3-report.txt | head -60
+          echo ===BAKSMALI_ASSET_DIFF===
+          mkdir -p /tmp/rel63; gh release download v1.0.63 -D /tmp/rel63 --pattern '*.apk'; cd /tmp && unzip -o -q /tmp/rel63/*.apk classes21.dex && java -jar $GITHUB_WORKSPACE/tools/baksmali-2.5.2.jar d classes21.dex -o /tmp/dex21out && echo bak_ok && find /tmp/dex21out -name '*.smali' | wc -l
+          grep -rn 'Lx/xle6;->x3u4:J\|Lx/xle6;->xyhq:J' /tmp/dex21out/x/xle6.smali; echo ---repo---; grep -rn 'Lx/xle6;->x3u4:J\|Lx/xle6;->xyhq:J' $GITHUB_WORKSPACE/smali_c21/x/xle6.smali
+          python3 - <<'PY'
+          import os
+          def norm(p):
+           out=[]
+           for ln in open(p,errors='ignore'):
+            s=ln.strip()
+            if not s or s.startswith('#') or s.startswith(('.line','.prologue','.source')): continue
+            out.append(s)
+           return out
+          a='/tmp/dex21out'; b=os.environ['GITHUB_WORKSPACE']+'/smali_c21'
+          af={os.path.relpath(os.path.join(dp,f),a) for dp,_,fs in os.walk(a) for f in fs}
+          bf={os.path.relpath(os.path.join(dp,f),b) for dp,_,fs in os.walk(b) for f in fs}
+          print('asset_files',len(af),'repo_files',len(bf),'only_asset',sorted(af-bf)[:10],'only_repo',sorted(bf-af)[:10])
+          diff=0
+          for rel in sorted(af&bf):
+           na,nb=norm(os.path.join(a,rel)),norm(os.path.join(b,rel))
+           if na!=nb:
+            diff+=1
+            if diff<=10:
+             print('DIFF',rel,len(na),len(nb))
+             for x in sorted(set(na)-set(nb))[:8]: print(' ASSET_ONLY',x)
+             for x in sorted(set(nb)-set(na))[:8]: print(' REPO_ONLY',x)
+          print('DIFF_FILES',diff)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: scan6-report
+          path: |
+            /tmp/scan3-report.txt
+            /tmp/scan4-full.txt
