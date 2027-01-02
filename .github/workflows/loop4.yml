@@ -77,7 +77,7 @@ jobs:
           mkdir -p evidence
           for i in $(seq 1 40); do
             echo "=== ITER $i ==="
-            rm -f build/NgocRongOffline.apk patched_dex/classes21_patched.dex
+            rm -f build/NgocRongOffline.apk patched_dex/classes21_patched.dex build/mod.keystore
             bash /tmp/build.sh > evidence/build$i.log 2>&1; BRC=$?
             echo "BUILD_RC=$BRC"; grep -iE 'error|exception|failed' evidence/build$i.log | head -10
             if [ ! -f build/NgocRongOffline.apk ]; then echo BUILD_FAIL; tail -40 evidence/build$i.log; break; fi
