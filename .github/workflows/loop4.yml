@@ -82,27 +82,27 @@ jobs:
             echo "BUILD_RC=$BRC"; grep -iE 'error|exception|failed' evidence/build$i.log | head -10
             if [ ! -f build/NgocRongOffline.apk ]; then echo BUILD_FAIL; tail -40 evidence/build$i.log; break; fi
             sha256sum build/NgocRongOffline.apk; ls -l build/NgocRongOffline.apk
-            adb uninstall com.atust.ngocrongoffline >/dev/null 2>&1
-            adb install build/NgocRongOffline.apk
-            adb logcat -c
-            adb shell monkey -p com.atust.ngocrongoffline -c android.intent.category.LAUNCHER 1
+            timeout 180 adb uninstall com.atust.ngocrongoffline >/dev/null 2>&1
+            timeout 180 adb install --no-incremental build/NgocRongOffline.apk
+            timeout 180 adb logcat -c
+            timeout 180 adb shell monkey -p com.atust.ngocrongoffline -c android.intent.category.LAUNCHER 1
             sleep 25
-            PID=$(adb shell pidof com.atust.ngocrongoffline | tr -d '\r')
+            PID=$(timeout 180 adb shell pidof com.atust.ngocrongoffline | tr -d '\r')
             echo "PID25=$PID"
-            adb logcat -d > evidence/log$i.txt
+            timeout 180 adb logcat -d -t 3000 > evidence/log$i.txt
             grep -E 'VerifyError|FATAL|Failed startApp' evidence/log$i.txt | head -5
             if [ -n "$PID" ] && ! grep -q 'FATAL EXCEPTION' evidence/log$i.txt; then
-              adb exec-out screencap -p > evidence/screen25.png
+              timeout 180 adb exec-out screencap -p > evidence/screen25.png
               echo OCR25; tesseract evidence/screen25.png stdout 2>/dev/null | head -40
               sleep 40
-              echo "PID65=$(adb shell pidof com.atust.ngocrongoffline | tr -d '\r')"
-              adb exec-out screencap -p > evidence/screen.png
+              echo "PID65=$(timeout 180 adb shell pidof com.atust.ngocrongoffline | tr -d '\r')"
+              timeout 180 adb exec-out screencap -p > evidence/screen.png
               echo OCR65; tesseract evidence/screen.png stdout 2>/dev/null | head -40
-              adb shell input tap 540 1200; sleep 5
-              adb exec-out screencap -p > evidence/screen-tap.png
+              timeout 180 adb shell input tap 540 1200; sleep 5
+              timeout 180 adb exec-out screencap -p > evidence/screen-tap.png
               echo OCRTAP; tesseract evidence/screen-tap.png stdout 2>/dev/null | head -40
-              echo "PIDTAP=$(adb shell pidof com.atust.ngocrongoffline | tr -d '\r')"
-              adb logcat -d > evidence/log-final.txt
+              echo "PIDTAP=$(timeout 180 adb shell pidof com.atust.ngocrongoffline | tr -d '\r')"
+              timeout 180 adb logcat -d -t 3000 > evidence/log-final.txt
               echo -n 'BADCOUNT='; grep -cE 'VerifyError|FATAL EXCEPTION|Failed startApp' evidence/log-final.txt
               echo LOOP_SUCCESS; break
             fi
