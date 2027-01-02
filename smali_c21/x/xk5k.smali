@@ -2187,7 +2187,7 @@
 
     move-result v10
 
-    iget-byte v11, v0, Lx/x7cd;->x3u4:B
+    iget-byte v11, v0, Lx/x9jw;->x3u4:B
 
     if-eq v10, v11, :cond_75
 

@@ -7765,7 +7765,7 @@
 
     move v7, p5
 
-    iget p0, v0, Lx/x0h7;->xaqf:I
+    iget p0, v0, Lx/x9io;->xaqf:I
 
     invoke-static {p0}, Lx/xzdk;->x3u4(I)Lx/xyhq;
 

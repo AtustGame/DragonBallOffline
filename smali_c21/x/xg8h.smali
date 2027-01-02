@@ -10725,7 +10725,7 @@
 
     if-eqz v1, :cond_d3
 
-    iget-boolean v3, v1, Lx/x7cd;->x5p9:Z
+    iget-boolean v3, v1, Lx/xyhq;->x5p9:Z
 
     if-eqz v3, :cond_d3
 
@@ -10883,7 +10883,7 @@
 
     invoke-virtual {v0}, Lx/xyhq;->x38g()V
 
-    iget v2, v1, Lx/x7cd;->x7pr:I
+    iget v2, v1, Lx/xyhq;->x7pr:I
 
     int-to-long v2, v2
 
@@ -10925,7 +10925,7 @@
     goto :goto_c9
 
     :cond_a9
-    iget v0, v1, Lx/x7cd;->x7pr:I
+    iget v0, v1, Lx/xyhq;->x7pr:I
 
     int-to-long v4, v0
 
@@ -10933,7 +10933,7 @@
 
     add-long/2addr v4, v13
 
-    iget v0, v1, Lx/x7cd;->xvy0:I
+    iget v0, v1, Lx/xyhq;->xvy0:I
 
     int-to-long v13, v0
 
@@ -21040,7 +21040,7 @@
 
     iput-boolean v3, v2, Lx/xyhq;->x4f0:Z
 
-    iget-boolean v2, v1, Lx/x7cd;->x5p9:Z
+    iget-boolean v2, v1, Lx/xyhq;->x5p9:Z
 
     if-nez v2, :cond_1d
 
@@ -21129,13 +21129,13 @@
 
     iput-byte v3, v0, Lx/xyhq;->x3u4:B
 
-    iget v3, v1, Lx/x7cd;->x7pr:I
+    iget v3, v1, Lx/xyhq;->x7pr:I
 
     int-to-long v5, v3
 
     iput-wide v5, v0, Lx/xyhq;->xyhq:J
 
-    iget v3, v1, Lx/x7cd;->xvy0:I
+    iget v3, v1, Lx/xyhq;->xvy0:I
 
     int-to-long v5, v3
 
@@ -21169,7 +21169,7 @@
 
     invoke-static {v1, v2, v3}, Lx/xg8h;->xvkd(Lx/x7cd;J)V
 
-    iget v2, v1, Lx/x7cd;->x7pr:I
+    iget v2, v1, Lx/xyhq;->x7pr:I
 
     const/4 v3, 0x3
 
@@ -21233,13 +21233,13 @@
     :cond_cc
     sput-wide v7, Lx/xg8h;->x5p9:J
 
-    iget v2, v1, Lx/x7cd;->xymy:I
+    iget v2, v1, Lx/xyhq;->xymy:I
 
-    iput v2, v1, Lx/x7cd;->x7pr:I
+    iput v2, v1, Lx/xyhq;->x7pr:I
 
-    iget v2, v1, Lx/x7cd;->xayl:I
+    iget v2, v1, Lx/xyhq;->xayl:I
 
-    iput v2, v1, Lx/x7cd;->xvy0:I
+    iput v2, v1, Lx/xyhq;->xvy0:I
 
     invoke-static {}, Lx/xyhq;->xyhq()Lx/xyhq;
 

@@ -624,18 +624,18 @@
     goto :goto_a2
 
     :cond_5a
-    iget v8, v7, Lx/xh2t;->x3u4:I
+    iget v8, v7, Lx/xgxx;->x3u4:I
 
     if-nez v8, :cond_64
 
-    iget-object v7, v7, Lx/xh2t;->x3u4:Ljava/lang/String;
+    iget-object v7, v7, Lx/xgxx;->x3u4:Ljava/lang/String;
 
     invoke-static {v2, p0, v7, p1}, Lx/x6ig;->xvkd(Ljava/util/Vector;ILjava/lang/String;I)V
 
     goto :goto_a2
 
     :cond_64
-    iget v8, v7, Lx/xh2t;->x3u4:I
+    iget v8, v7, Lx/xgxx;->x3u4:I
 
     if-ne v8, v4, :cond_6e
 
@@ -646,7 +646,7 @@
     goto :goto_a2
 
     :cond_6e
-    iget v8, v7, Lx/xh2t;->x3u4:I
+    iget v8, v7, Lx/xgxx;->x3u4:I
 
     if-ne v8, v5, :cond_7b
 
@@ -665,7 +665,7 @@
 
     if-ne v8, v9, :cond_8c
 
-    iget v8, v7, Lx/xh2t;->xvkd:I
+    iget v8, v7, Lx/xgxx;->xvkd:I
 
     invoke-static {v4, v8}, Lx/x6ig;->xvkd(II)I
 
@@ -685,7 +685,7 @@
 
     if-ne v8, v10, :cond_98
 
-    iget v8, v7, Lx/xh2t;->xvkd:I
+    iget v8, v7, Lx/xgxx;->xvkd:I
 
     invoke-static {v9, v8}, Lx/x6ig;->xvkd(II)I
 

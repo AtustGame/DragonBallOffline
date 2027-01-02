@@ -1710,7 +1710,7 @@
 
     const/4 v2, 0x0
 
-    iput-object v2, v1, Lx/xyhq;->x3u4:Lx/xma4;
+    iput-object v2, v1, Lx/x9jw;->x3u4:Lx/xma4;
 
     const/4 v2, -0x1
 
@@ -1724,7 +1724,7 @@
 
     move-result v2
 
-    iput v2, v1, Lx/xyhq;->xfxq:I
+    iput v2, v1, Lx/x9jw;->xfxq:I
 
     sget-object v1, Lx/xjcx;->x3u4:Lx/x9jw;
 
@@ -1833,9 +1833,9 @@
 
     iput-object v2, v1, Lx/xyhq;->x3u4:Lx/xma4;
 
-    iput v4, v1, Lx/xyhq;->xhyo:I
+    iput v4, v1, Lx/x9jw;->xhyo:I
 
-    iput-byte v8, v1, Lx/xyhq;->xvkd:B
+    iput-byte v8, v1, Lx/x9jw;->xvkd:B
 
     invoke-static {v0}, Lx/xidy;->x3u4(Lx/x7cd;)I
 
@@ -1847,13 +1847,13 @@
 
     invoke-direct {v12, v3}, Lx/xfi1;-><init>(Ljava/lang/String;)V
 
-    iget v13, v1, Lx/xyhq;->x652:I
+    iget v13, v1, Lx/x9jw;->x652:I
 
-    iget v14, v1, Lx/xyhq;->xkmf:I
+    iget v14, v1, Lx/x9jw;->xkmf:I
 
-    iget v15, v1, Lx/xyhq;->xy1y:I
+    iget v15, v1, Lx/x9jw;->xy1y:I
 
-    iget v1, v1, Lx/xyhq;->x7p7:I
+    iget v1, v1, Lx/x9jw;->x7p7:I
 
     iget-object v2, v0, Lx/x7cd;->x3u4:Ljava/lang/String;
 

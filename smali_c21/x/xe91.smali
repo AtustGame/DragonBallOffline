@@ -942,7 +942,7 @@
 
     invoke-direct {v10}, Lx/x5x9;-><init>()V
 
-    iget v11, v5, Lx/xe73;->x3u4:I
+    iget v11, v5, Lx/x5x9;->x3u4:I
 
     const/16 v12, 0x209
 

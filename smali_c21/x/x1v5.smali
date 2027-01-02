@@ -2544,7 +2544,7 @@
 
     if-ne v0, v1, :cond_9
 
-    iget v0, p0, Lx/xfpm;->xv4z:I
+    iget v0, p0, Lx/xyhq;->xv4z:I
 
     if-eq v0, v1, :cond_29
 
@@ -4221,18 +4221,18 @@
     return-void
 
     :cond_89
-    iget v0, p0, Lx/xfpm;->x3u4:I
+    iget v0, p0, Lx/xyhq;->x3u4:I
 
     if-ne v0, v3, :cond_93
 
-    iget p0, p0, Lx/xfpm;->x1oh:I
+    iget p0, p0, Lx/xyhq;->x1oh:I
 
     invoke-static {p0}, Lx/xo9l;->xyhq(I)V
 
     goto :goto_f6
 
     :cond_93
-    iget v0, p0, Lx/xfpm;->x3u4:I
+    iget v0, p0, Lx/xyhq;->x3u4:I
 
     const/4 v1, 0x4
 
@@ -4275,7 +4275,7 @@
 
     if-ne v0, v4, :cond_f6
 
-    iget v0, p0, Lx/xfpm;->x652:I
+    iget v0, p0, Lx/xyhq;->x652:I
 
     if-ne v0, v7, :cond_c9
 

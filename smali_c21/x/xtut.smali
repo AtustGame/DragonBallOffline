@@ -1657,7 +1657,7 @@
 .method private static x3u4(Lx/xav5;)S
     .registers 4
 
-    iget v0, p0, Lx/xav5;->x3u4:I
+    iget v0, p0, Lx/xma4;->x3u4:I
 
     const v1, 0x1af37
 
@@ -1686,7 +1686,7 @@
     return v2
 
     :cond_18
-    iget v0, p0, Lx/xav5;->x3u4:I
+    iget v0, p0, Lx/xma4;->x3u4:I
 
     const/16 v1, 0x2b69
 
@@ -1701,7 +1701,7 @@
     goto :goto_2d
 
     :cond_24
-    iget p0, p0, Lx/xav5;->x3u4:I
+    iget p0, p0, Lx/xma4;->x3u4:I
 
     const/4 v0, 0x2
 

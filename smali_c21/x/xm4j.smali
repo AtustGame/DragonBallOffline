@@ -7029,7 +7029,7 @@
 
     if-eqz v4, :cond_94
 
-    iget v5, v4, Lx/xzs3;->x004:I
+    iget v5, v4, Lx/xyhq;->x004:I
 
     if-ne v5, p0, :cond_94
 
@@ -17490,7 +17490,7 @@
 
     if-eqz v3, :cond_4f
 
-    iget-boolean v3, p0, Lx/xzs3;->xvkd:Z
+    iget-boolean v3, p0, Lx/xyhq;->xvkd:Z
 
     if-nez v3, :cond_4a
 
@@ -17572,11 +17572,11 @@
 
     iput-object v2, p0, Lx/xzs3;->xaqf:Lx/xyhq;
 
-    iput v4, p0, Lx/xzs3;->xo5j:I
+    iput v4, p0, Lx/xyhq;->xo5j:I
 
     const/4 p1, -0x1
 
-    iput-byte p1, p0, Lx/xzs3;->x1oh:B
+    iput-byte p1, p0, Lx/xyhq;->x1oh:B
 
     if-eqz v2, :cond_9c
 
@@ -17590,7 +17590,7 @@
 
     iget p1, v2, Lx/xyhq;->x652:I
 
-    iput p1, p0, Lx/xzs3;->xo5j:I
+    iput p1, p0, Lx/xyhq;->xo5j:I
 
     const/4 p1, 0x3
 
@@ -17600,7 +17600,7 @@
 
     int-to-byte p1, p1
 
-    iput-byte p1, p0, Lx/xzs3;->x1oh:B
+    iput-byte p1, p0, Lx/xyhq;->x1oh:B
 
     :cond_9c
     const/16 p1, 0x1388
@@ -19059,7 +19059,7 @@
 
     move-result v0
 
-    iput-byte v0, v4, Lx/xzs3;->x3u4:B
+    iput-byte v0, v4, Lx/xyhq;->x3u4:B
 
     invoke-virtual/range {p0 .. p0}, Ljava/io/DataInputStream;->readInt()I
 
@@ -25079,7 +25079,7 @@
 
     move-result v4
 
-    iget v5, p0, Lx/xv8p;->x3u4:I
+    iget v5, p0, Lx/x15f;->x3u4:I
 
     invoke-static {v5}, Lx/xm4j;->xz82(I)I
 
@@ -37506,9 +37506,9 @@
 
     iput-wide v9, v0, Lx/xzs3;->xph5:J
 
-    iput-boolean v11, v0, Lx/xzs3;->x7p7:Z
+    iput-boolean v11, v0, Lx/xyhq;->x7p7:Z
 
-    iget v0, v0, Lx/xzs3;->x9jw:I
+    iget v0, v0, Lx/xyhq;->x9jw:I
 
     invoke-static {v0}, Lx/x4jp;->x3u4(I)I
 
@@ -47738,7 +47738,7 @@
     return-void
 
     :cond_9c
-    iget v0, v0, Lx/xzs3;->x004:I
+    iget v0, v0, Lx/xv8p;->x004:I
 
     const/16 v1, -0x13b
 
@@ -68390,7 +68390,7 @@
 
     if-eqz v4, :cond_17b
 
-    iget-boolean v5, v4, Lx/xzs3;->xz82:Z
+    iget-boolean v5, v4, Lx/xyhq;->xz82:Z
 
     if-eqz v5, :cond_17b
 
@@ -68399,7 +68399,7 @@
     :cond_17b
     if-eqz v4, :cond_188
 
-    iget-boolean v5, v4, Lx/xzs3;->xt2k:Z
+    iget-boolean v5, v4, Lx/xyhq;->xt2k:Z
 
     if-eqz v5, :cond_188
 
@@ -68414,7 +68414,7 @@
     :cond_188
     if-eqz v4, :cond_191
 
-    iget-boolean v5, v4, Lx/xzs3;->x7ug:Z
+    iget-boolean v5, v4, Lx/xyhq;->x7ug:Z
 
     if-eqz v5, :cond_191
 
@@ -68451,14 +68451,14 @@
 
     if-eqz v13, :cond_1b1
 
-    iput-boolean v9, v4, Lx/xzs3;->x3u4:Z
+    iput-boolean v9, v4, Lx/xyhq;->x3u4:Z
 
     goto :goto_1b1
 
     :cond_1ad
     if-ne v0, v5, :cond_1b1
 
-    iput-boolean v9, v4, Lx/xzs3;->xvkd:Z
+    iput-boolean v9, v4, Lx/xyhq;->xvkd:Z
 
     :cond_1b1
     :goto_1b1
@@ -68473,11 +68473,11 @@
 
     if-eqz v4, :cond_1d1
 
-    iget-boolean v5, v4, Lx/xzs3;->xa7i:Z
+    iget-boolean v5, v4, Lx/xyhq;->xa7i:Z
 
     if-eqz v5, :cond_1d1
 
-    iget v5, v4, Lx/xzs3;->x004:I
+    iget v5, v4, Lx/xyhq;->x004:I
 
     if-ne v5, v13, :cond_1d1
 
@@ -68503,11 +68503,11 @@
 
     if-eqz v4, :cond_206
 
-    iget-boolean v9, v4, Lx/xzs3;->xa7i:Z
+    iget-boolean v9, v4, Lx/xyhq;->xa7i:Z
 
     if-nez v9, :cond_1df
 
-    iget v9, v4, Lx/xzs3;->x004:I
+    iget v9, v4, Lx/xyhq;->x004:I
 
     if-ne v9, v5, :cond_206
 
@@ -68557,7 +68557,7 @@
 
     if-eqz v4, :cond_247
 
-    iget-boolean v10, v4, Lx/xzs3;->x7ug:Z
+    iget-boolean v10, v4, Lx/xyhq;->x7ug:Z
 
     if-eqz v10, :cond_247
 
@@ -68630,11 +68630,11 @@
     :goto_249
     if-eqz v4, :cond_27b
 
-    iget-boolean v9, v4, Lx/xzs3;->x5y7:Z
+    iget-boolean v9, v4, Lx/xyhq;->x5y7:Z
 
     if-eqz v9, :cond_27b
 
-    iget v9, v4, Lx/xzs3;->x004:I
+    iget v9, v4, Lx/xyhq;->x004:I
 
     move v10, v6
 
@@ -68651,7 +68651,7 @@
     return v23
 
     :cond_25d
-    iget v5, v4, Lx/xzs3;->x004:I
+    iget v5, v4, Lx/xyhq;->x004:I
 
     invoke-static {v5}, Lx/xba6;->x004(I)Z
 
@@ -68672,13 +68672,13 @@
     move-wide/from16 v2, v19
 
     :cond_270
-    iget v5, v4, Lx/xzs3;->x004:I
+    iget v5, v4, Lx/xyhq;->x004:I
 
     const/16 v6, -0x177b
 
     if-ne v5, v6, :cond_27c
 
-    iget-boolean v5, v4, Lx/xzs3;->x99k:Z
+    iget-boolean v5, v4, Lx/xyhq;->x99k:Z
 
     if-eqz v5, :cond_27c
 
@@ -68690,7 +68690,7 @@
     :cond_27c
     if-eqz v4, :cond_32e
 
-    iget-boolean v5, v4, Lx/xzs3;->x652:Z
+    iget-boolean v5, v4, Lx/xyhq;->x652:Z
 
     if-eqz v5, :cond_32e
 
@@ -68737,7 +68737,7 @@
     return v5
 
     :cond_2a7
-    iget v5, v4, Lx/xzs3;->x004:I
+    iget v5, v4, Lx/xyhq;->x004:I
 
     const/16 v6, -0xea
 
@@ -68745,7 +68745,7 @@
 
     if-eq v5, v6, :cond_2bb
 
-    iget v5, v4, Lx/xzs3;->x004:I
+    iget v5, v4, Lx/xyhq;->x004:I
 
     const/16 v6, -0xee
 
