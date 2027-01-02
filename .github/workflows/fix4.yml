@@ -1,0 +1,174 @@
+name: Fix4
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Auto-fix receiver owner mismatches in x package
+        run: |
+          set -e
+          python3 - <<'PY'
+          import re
+          y=open('.github/workflows/inspect8.yml').read()
+          code=re.search(r"python3 - <<'PY'\n(.*?)\n          PY\n          python3 /tmp/scan6.py",y,re.S).group(1)
+          code='\n'.join(l[10:] if l.startswith(' '*10) else l for l in code.splitlines())
+          exec(code)
+          PY
+          python3 /tmp/scan6.py > /tmp/scan6-full.txt 2>&1; grep -E '^(FIXABLE|TOTAL)' /tmp/scan6-full.txt; grep -oE 'Verifier rejected[^ ]*' /tmp/scan6-full.txt | head -1 || true
+          grep '^\[DEF\].*smali_c21/x/xjcx' /tmp/scan3-report.txt | head -40
+          python3 - <<'PY'
+          import os,re,collections
+          classes={}
+          for dp,_,fs in os.walk('smali_c21'):
+           for f in fs:
+            if not f.endswith('.smali'): continue
+            p=os.path.join(dp,f); cls=None;sup=None;ifaces=[];fields=[];methods=[]
+            for ln in open(p,errors='ignore'):
+             s=ln.strip()
+             m=re.match(r'\.class\s+(?:\S+\s+)*(L[^;]+;)',s)
+             if m: cls=m.group(1)
+             m=re.match(r'\.super\s+(L[^;]+;)',s)
+             if m: sup=m.group(1)
+             m=re.match(r'\.implements\s+(L[^;]+;)',s)
+             if m: ifaces.append(m.group(1))
+             m=re.match(r'\.field\s+(.*?)\s*([\w$<>]+):(\S+?)(?:\s*=.*)?$',s)
+             if m and cls: fields.append((m.group(2),m.group(3),'static' in m.group(1).split()))
+             m=re.match(r'\.method\s+(.*?)\s*([\w$<>]+)(\([^)]*\))(\S+)$',s)
+             if m and cls: methods.append((m.group(2),m.group(3),m.group(4),'static' in m.group(1).split()))
+            if cls: classes[cls]={'super':sup,'ifaces':ifaces,'fields':fields,'methods':methods}
+          def ancestors(c,seen=None):
+           if seen is None: seen=[]
+           cur=c
+           while cur and cur not in seen:
+            seen.append(cur); info=classes.get(cur)
+            if not info: break
+            for i in info['ifaces']:
+             if i not in seen: ancestors(i,seen)
+            cur=info['super']
+           return seen
+          def cat(t): return 'wide' if t in('J','D') else 'object' if t[:1] in('L','[') else 'prim'
+          report=open('/tmp/scan3-report.txt').read().splitlines()
+          applied=0; skipped=0; examples=[]
+          # group edits by file to avoid re-reading
+          edits=collections.defaultdict(list)
+          for ln in report:
+           m=re.match(r"\[DEF\] (field-receiver|invoke-receiver) (smali_c21/x/\S+) .*? known=\['([^']+)'\] not-assignable-to (L[^;]+;) :: (.*)$",ln)
+           if not m: continue
+           kind,file,recv,owner,line=m.groups()
+           if recv not in classes: continue
+           if kind=='field-receiver':
+            fm=re.match(r'^(i|s)(get|put)(-wide|-object|-boolean|-byte|-char|-short)?\s+.*,\s*(L[^;]+;)->([\w$<>]+):(\S+)$',line)
+            if not fm: continue
+            scope,op,suffix,own,name,ftype=fm.groups(); want='wide' if suffix=='-wide' else 'object' if suffix=='-object' else 'prim'
+            cands=[]
+            for a in ancestors(recv):
+             for n,t,st in classes.get(a,{}).get('fields',[]):
+              if n==name and cat(t)==want and st==(scope=='s'): cands.append((a,t))
+            cands=list(dict.fromkeys(cands))
+            if len(cands)!=1: skipped+=1; continue
+            decl,newtype=cands[0]; oldref=f"{own}->{name}:{ftype}"; newref=f"{decl}->{name}:{newtype}"
+           else:
+            im=re.match(r'^invoke-(virtual|direct|static|interface|super)(?:/range)?\s+\{[^}]*\},\s*(L[^;]+;)->([\w$<>]+)(\([^)]*\))(\S+)$',line)
+            if not im: continue
+            ikind,own,name,proto,ret=im.groups()
+            cands=[]
+            for a in ancestors(recv):
+             for n,pr,rt,st in classes.get(a,{}).get('methods',[]):
+              if n==name and st==(ikind=='static'): cands.append((a,pr,rt))
+            cands=list(dict.fromkeys(cands))
+            exact=[c for c in cands if c[1]==proto and c[2]==ret]
+            if len(exact)==1: cands=exact
+            elif len(cands)!=1: skipped+=1; continue
+            decl,newproto,newret=cands[0]; oldref=f"{own}->{name}{proto}{ret}"; newref=f"{decl}->{name}{newproto}{newret}"
+           if oldref!=newref: edits[file].append((line,oldref,newref))
+          for file,items in edits.items():
+           txt=open(file).read().splitlines(True)
+           for line,oldref,newref in items:
+            for i,l in enumerate(txt):
+             if l.strip()==line and oldref in l:
+              txt[i]=l.replace(oldref,newref,1); applied+=1
+              if len(examples)<30: examples.append(f"{file}: {oldref} -> {newref}")
+              break
+            else: skipped+=1
+           open(file,'w').writelines(txt)
+          print('applied',applied,'skipped',skipped)
+          for e in examples: print('FIX',e)
+          PY
+          git diff --stat | tail -20
+          git config user.name github-actions; git config user.email actions@github.com
+          git add smali_c21; git commit -m 'fix: correct receiver owners in x package (xjcx and same-name scan)' || echo no_changes; git push
+  build:
+    needs: fix
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Build APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          python3 - <<'PY'
+          import re
+          y=open('.github/workflows/build-apk.yml').read().splitlines(); blocks=[]; i=0
+          while i<len(y):
+           m=re.match(r'^(\s*)run: \|\s*$',y[i])
+           if m:
+            indent=len(m.group(1)); body=[]; i+=1
+            while i<len(y) and (not y[i].strip() or len(y[i])-len(y[i].lstrip())>indent):
+             body.append(y[i][indent+2:] if len(y[i])>indent+2 else ''); i+=1
+            blocks.append(body); continue
+           i+=1
+          open('/tmp/build.sh','w').write('\n'.join(max(blocks,key=len))+'\n')
+          PY
+          bash -e /tmp/build.sh; ls -lh build/NgocRongOffline.apk; sha256sum build/NgocRongOffline.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fixed-apk4
+          path: 'build/NgocRongOffline.apk'
+  emulator:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: fixed-apk4
+          path: /tmp/fixed
+      - name: KVM OCR test script
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+          sudo apt-get update -qq && sudo apt-get install -y -qq tesseract-ocr > /dev/null && echo ocr_ready; find /tmp/fixed -type f -ls; mkdir -p /tmp/emu
+          cat > /tmp/emu_test.sh <<'EOS'
+          set +e
+          APK=$(find /tmp/fixed -name 'NgocRongOffline.apk' | head -1); PKG=com.atust.ngocrongoffline; echo APK=$APK; sha256sum "$APK"
+          adb uninstall $PKG; adb install "$APK"; echo install_rc=$?; adb logcat -c
+          adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 60; echo PID=$(adb shell pidof $PKG)
+          adb shell dumpsys window windows | grep -E 'mCurrentFocus|mFocusedApp' | head -3
+          adb exec-out screencap -p > /tmp/emu/fixed_60s.png; ls -l /tmp/emu/fixed_60s.png; tesseract /tmp/emu/fixed_60s.png stdout 2>/dev/null | head -40; echo ---OCR_END---
+          adb logcat -d > /tmp/emu/logcat_fixed.txt; grep -oE 'FATAL EXCEPTION.*|Failed startApp|VerifyError:.*|Caused by:.*' /tmp/emu/logcat_fixed.txt | head -20; echo ---LOG_END---
+          EOS
+      - name: Emulator API34 fixed APK
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash /tmp/emu_test.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: emulator-fixed4
+          path: /tmp/emu/
