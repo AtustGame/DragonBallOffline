@@ -1,0 +1,22 @@
+name: Loop2
+on: {workflow_dispatch: {}}
+permissions: {contents: write}
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: main}
+      - run: |
+          python3 - <<'PY'
+          p='.github/workflows/loop.yml'
+          t=open(p).read()
+          t=t.replace(r"failed to verify: \[0x", r"failed to verify: (?:.+?: )?\[0x")
+          open(p,'w').write(t)
+          print('patched', '(?:.+?: )?' in t)
+          PY
+          git config user.name github-actions
+          git config user.email actions@github.com
+          git add .github/workflows/loop.yml
+          git diff --cached
+          git commit -m 'ci: fix VerifyError parser for repeated signature' && git push
