@@ -1,0 +1,16 @@
+name: Diag2
+on: {workflow_dispatch: {}}
+jobs:
+  d:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set +e
+          echo A; grep -n '^\.method.*x5p9' smali_c21/x/xyhq.smali
+          echo B; grep -n 'Lx/x9io;->xvkd:I' smali_c21/x/xyhq.smali
+          echo C; grep -rn '^\.method.*x5p9()V' smali_c21 | head
+          echo D; grep -rln 'Lx/x9io;->xvkd:I' smali_c21
+          echo E; grep -n 'xvkd' smali_c21/x/x430.smali | head
+          echo F; wc -l smali_c21/x/xyhq.smali
+          echo G; grep -rn 'x5p9()V' smali_c21/x/xyhq.smali | head
