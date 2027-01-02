@@ -17566,11 +17566,11 @@
     aget-object v2, v1, p1
 
     :goto_7b
-    iget-object p1, p0, Lx/xzs3;->xaqf:Lx/xyhq;
+    iget-object p1, p0, Lx/xyhq;->xaqf:Ljava/lang/String;
 
     if-eq v2, p1, :cond_9c
 
-    iput-object v2, p0, Lx/xzs3;->xaqf:Lx/xyhq;
+    iput-object v2, p0, Lx/xyhq;->xaqf:Ljava/lang/String;
 
     iput v4, p0, Lx/xyhq;->xo5j:I
 

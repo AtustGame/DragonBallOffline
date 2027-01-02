@@ -8047,7 +8047,7 @@
     const/4 v1, 0x1
 
     :goto_2d
-    iget-object v2, v0, Lx/x7cd;->x3u4:[Lx/x6we;
+    iget-object v2, v0, Lx/x15f;->x3u4:Lx/x7cd;
 
     array-length v2, v2
 
@@ -8448,7 +8448,7 @@
     goto/16 :goto_1d3
 
     :cond_8b
-    iget v5, v0, Lx/xyhq;->x9io:I
+    iget v5, v0, Lx/x6we;->x9io:I
 
     if-gtz v5, :cond_96
 
@@ -8528,7 +8528,7 @@
 
     if-eq v5, v7, :cond_1bb
 
-    iget v5, v0, Lx/xyhq;->x9io:I
+    iget v5, v0, Lx/x6we;->x9io:I
 
     if-gtz v5, :cond_d6
 
@@ -25926,7 +25926,7 @@
 
     invoke-direct {v1, v0}, Lx/xw7u;-><init>(Lx/xw7u;)V
 
-    iput-object v1, p0, Lx/xj59;->x3u4:Ljava/lang/Object;
+    iput-object v1, p0, Lx/xw7u;->x3u4:Lx/xint;
 
     return-object v1
 .end method
@@ -36489,7 +36489,7 @@
 
     move-result-object v5
 
-    iget v7, v0, Lx/xyhq;->x9io:I
+    iget v7, v0, Lx/x6we;->x9io:I
 
     if-gtz v7, :cond_14
 
@@ -41961,9 +41961,9 @@
 
     move-result v3
 
-    iput v3, v2, Lx/xyhq;->xm61:I
+    iput v3, v2, Lx/xjx9;->xm61:I
 
-    iget v3, v2, Lx/xyhq;->xm61:I
+    iget v3, v2, Lx/xjx9;->xm61:I
 
     invoke-static {v3}, Lx/xle6;->x9xs(I)B
 
@@ -53273,7 +53273,7 @@
 
     move-result-wide p2
 
-    iget v3, v0, Lx/xyhq;->x9io:I
+    iget v3, v0, Lx/x6we;->x9io:I
 
     int-to-long v3, v3
 
@@ -70615,7 +70615,7 @@
 
     if-lez v3, :cond_122
 
-    iget v3, v1, Lx/xyhq;->x1oh:I
+    iget v3, v1, Lx/x6we;->x1oh:I
 
     if-ne v3, v9, :cond_65
 

@@ -1147,11 +1147,11 @@
 
     if-ne v0, v1, :cond_373
 
-    iget-short v0, v2, Lx/x7cd;->x3u4:S
+    iget-short v0, v2, Lx/x8vb;->x3u4:I
 
     if-lt v0, v5, :cond_373
 
-    iget-short v0, v2, Lx/x7cd;->x3u4:S
+    iget-short v0, v2, Lx/x8vb;->x3u4:I
 
     if-gt v0, v9, :cond_373
 
@@ -1275,7 +1275,7 @@
     :cond_3cd
     if-ne v1, v11, :cond_3d7
 
-    iget-short v0, v2, Lx/x7cd;->x3u4:S
+    iget-short v0, v2, Lx/x8vb;->x3u4:I
 
     const/4 v3, 0x2
 
@@ -1290,7 +1290,7 @@
 
     if-ne v1, v0, :cond_3e3
 
-    iget-short v0, v2, Lx/x7cd;->x3u4:S
+    iget-short v0, v2, Lx/x8vb;->x3u4:I
 
     const/4 v3, 0x3
 
@@ -1305,7 +1305,7 @@
 
     if-ne v1, v0, :cond_3ef
 
-    iget-short v0, v2, Lx/x7cd;->x3u4:S
+    iget-short v0, v2, Lx/x8vb;->x3u4:I
 
     const/4 v3, 0x4
 
@@ -1320,7 +1320,7 @@
 
     if-ne v1, v0, :cond_3fa
 
-    iget-short v0, v2, Lx/x7cd;->x3u4:S
+    iget-short v0, v2, Lx/x8vb;->x3u4:I
 
     if-lt v0, v8, :cond_3fa
 
@@ -1333,7 +1333,7 @@
 
     if-ne v1, v0, :cond_405
 
-    iget-short v0, v2, Lx/x7cd;->x3u4:S
+    iget-short v0, v2, Lx/x8vb;->x3u4:I
 
     if-lt v0, v9, :cond_405
 
@@ -2891,7 +2891,7 @@
 
     if-ne v1, v3, :cond_9b4
 
-    iget-short v1, v2, Lx/x7cd;->x3u4:S
+    iget-short v1, v2, Lx/x8vb;->x3u4:I
 
     if-nez v1, :cond_9b4
 
@@ -2938,7 +2938,7 @@
 
     if-ne v1, v3, :cond_9e1
 
-    iget-short v1, v2, Lx/x7cd;->x3u4:S
+    iget-short v1, v2, Lx/x8vb;->x3u4:I
 
     if-ne v1, v5, :cond_9e1
 

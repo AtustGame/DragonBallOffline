@@ -659,7 +659,7 @@
     goto :goto_a2
 
     :cond_7b
-    iget v8, v7, Lx/xh2t;->x3u4:I
+    iget v8, v7, Lx/xgxx;->x3u4:I
 
     const/4 v9, 0x2
 
@@ -679,7 +679,7 @@
     goto :goto_a2
 
     :cond_8c
-    iget v8, v7, Lx/xh2t;->x3u4:I
+    iget v8, v7, Lx/xgxx;->x3u4:I
 
     const/4 v10, 0x3
 

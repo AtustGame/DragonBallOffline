@@ -689,7 +689,7 @@
 
     if-lez v11, :cond_91
 
-    iget-object v11, v0, Lx/x7cd;->x3u4:[J
+    iget-object v11, v0, Lx/x15f;->x3u4:Lx/x7cd;
 
     aget-wide v12, v11, v8
 
@@ -737,7 +737,7 @@
     goto :goto_c1
 
     :cond_a2
-    iget-object v9, v0, Lx/x7cd;->x3u4:[J
+    iget-object v9, v0, Lx/x15f;->x3u4:Lx/x7cd;
 
     aget-wide v10, v9, v8
 
@@ -745,7 +745,7 @@
 
     if-lez v9, :cond_be
 
-    iget-object v9, v0, Lx/x7cd;->x3u4:[J
+    iget-object v9, v0, Lx/x15f;->x3u4:Lx/x7cd;
 
     aget-wide v10, v9, v8
 

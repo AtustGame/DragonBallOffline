@@ -682,13 +682,13 @@
     return-object v3
 
     :cond_34
-    iget-object v5, p0, Lx/x7cd;->x3u4:[Lx/xe73;
+    iget-object v5, p0, Lx/xe73;->x3u4:[I
 
     array-length v5, v5
 
     if-ge v4, v5, :cond_3e
 
-    iget-object v5, p0, Lx/x7cd;->x3u4:[Lx/xe73;
+    iget-object v5, p0, Lx/xe73;->x3u4:[I
 
     aget-object v5, v5, v4
 
@@ -901,7 +901,7 @@
     goto/16 :goto_f1
 
     :cond_6e
-    iget-object v9, v5, Lx/xe73;->x3u4:[I
+    iget-object v9, v5, Lx/x5x9;->x3u4:Lx/xz44;
 
     aget v9, v9, v7
 

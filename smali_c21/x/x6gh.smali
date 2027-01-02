@@ -994,7 +994,7 @@
 
     aget v4, v4, v2
 
-    iget v5, p0, Lx/x7cd;->xvkd:I
+    iget v5, p0, Lx/x15f;->xvkd:Z
 
     if-eq v4, v5, :cond_36
 
@@ -2227,7 +2227,7 @@
 
     or-int/2addr v0, v1
 
-    iget-object p0, p0, Lx/x7cd;->xvkd:[Lx/xe73;
+    iget-object p0, p0, Lx/xe73;->xvkd:[I
 
     invoke-static {p0, p1, p2}, Lx/x6gh;->x3u4([Lx/xe73;J)Z
 

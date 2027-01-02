@@ -6933,7 +6933,7 @@
     const/4 v2, 0x0
 
     :goto_d
-    iget-object v3, v1, Lx/x0at;->x3u4:Ljava/util/Vector;
+    iget-object v3, v1, Lx/xpvj;->x3u4:Lx/x9zr;
 
     invoke-virtual {v3}, Ljava/util/Vector;->size()I
 

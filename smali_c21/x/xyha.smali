@@ -1841,7 +1841,7 @@
 
     move-result v2
 
-    iput v2, v1, Lx/xyhq;->xfxq:I
+    iput v2, v1, Lx/x9jw;->xfxq:I
 
     new-instance v12, Lx/xfi1;
 

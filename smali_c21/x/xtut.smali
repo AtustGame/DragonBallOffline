@@ -1692,7 +1692,7 @@
 
     if-eq v0, v1, :cond_2d
 
-    iget v0, p0, Lx/xav5;->x3u4:I
+    iget v0, p0, Lx/xma4;->x3u4:I
 
     const/4 v1, 0x1
 
