@@ -1,0 +1,36 @@
+name: Inspect8
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  scan6:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Dataflow scan v6 unknown init
+        run: |
+          python3 - <<'PY'
+          import re
+          y=open('.github/workflows/inspect7.yml').read()
+          code=re.search(r"python3 - <<'PY'\n(.*?)\n          PY\n          python3 /tmp/scan5.py",y,re.S).group(1)
+          code='\n'.join(l[10:] if l.startswith(' '*10) else l for l in code.splitlines())
+          exec(code)
+          src=open('/tmp/scan5.py').read()
+          src=src.replace("in_states=[dict() for _ in blocks]; in_states[0]={k:set(v) for k,v in entry.items()}","in_states=[dict() for _ in blocks]; in_states[0]={k:{'?'} for k in range(total)}; in_states[0].update({k:set(v) for k,v in entry.items()})")
+          src=src.replace("else {} if not in_states[i]","else None if not in_states[i]")
+          src=src.replace("              for j in succ[i]:\n               for k,v in out.items():","              if out is None: continue\n              for j in succ[i]:\n               for k in range(total):\n                v=out.get(k,{'?'})")
+          open('/tmp/scan6.py','w').write(src); print('scan6 patched',len(src))
+          PY
+          python3 /tmp/scan6.py > /tmp/scan6-full.txt 2>&1; echo rc=$?; tail -3 /tmp/scan6-full.txt
+          grep -E '^(DECL|FIELD|FINDING|\(|FIXABLE|FIXPAIR|TOTAL)' /tmp/scan6-full.txt
+          echo def_x=$(grep -c '^\[DEF\].*smali_c21/x/' /tmp/scan3-report.txt) sus_x=$(grep -c '^\[SUS\].*smali_c21/x/' /tmp/scan3-report.txt) fix_x=$(sed -n '/^FIXABLE$/,$p' /tmp/scan3-report.txt | grep -c 'smali_c21/x/') def_all=$(grep -c '^\[DEF\]' /tmp/scan3-report.txt)
+          echo ===DEF_X===; grep '^\[DEF\].*smali_c21/x/' /tmp/scan3-report.txt | head -120
+          echo ===FIXABLE_ALL===; sed -n '/^FIXABLE$/,$p' /tmp/scan3-report.txt | head -120
+          echo ===STATIC_ETC===; grep -E 'iget-on-static|sget-on-instance|invoke-static-on-instance|invoke-instance-on-static|field-not-in-owner|method-not-in-owner' /tmp/scan3-report.txt | head -40
+      - uses: actions/upload-artifact@v4
+        with:
+          name: scan6-report2
+          path: |
+            /tmp/scan3-report.txt
+            /tmp/scan6-full.txt
