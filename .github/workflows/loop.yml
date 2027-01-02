@@ -1,0 +1,131 @@
+name: Loop
+on: {workflow_dispatch: {}}
+permissions: {contents: write}
+jobs:
+  loop:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: main, fetch-depth: 0}
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17'}
+      - name: Prepare scripts
+        run: |
+          sed -i 's|Lx/xki7;->x004:I|Lx/xo5j;->x004:I|g' smali_c21/x/x9jw.smali
+          sudo apt-get update -qq && sudo apt-get install -y -qq tesseract-ocr > /dev/null
+          python3 - <<'PY'
+          import re
+          t=open('.github/workflows/build-apk.yml').read()
+          blocks=re.findall(r'run: \|\n((?: {10}.*\n?)+)',t)
+          b=max(blocks,key=len)
+          open('/tmp/build.sh','w').write('\n'.join(l[10:] if l.startswith(' '*10) else l for l in b.splitlines()))
+          PY
+          cat > /tmp/fix.py <<'PY'
+          import re,sys,os
+          txt=open(sys.argv[1],errors='ignore').read()
+          m=re.search(r'Verifier rejected class ([\w.$]+): (.+?) failed to verify: \[0x[0-9A-Fa-f]+\] (.+?)(?: \(declaration|\n)',txt)
+          if not m:
+              print('NO_VERIFY_PARSE'); sys.exit(2)
+          cls,sig,detail=m.groups(); print('REJECTED',cls,sig); print('DETAIL',detail)
+          prim={'void':'V','boolean':'Z','byte':'B','char':'C','short':'S','int':'I','long':'J','float':'F','double':'D'}
+          def desc(t):
+              t=t.strip(); a=''
+              while t.endswith('[]'): a+='['; t=t[:-2]
+              return a+(prim.get(t) or 'L'+t.replace('.','/')+';')
+          dm=re.search(r'cannot access (?:instance|static) (field|method) (\S+) ([\w.$]+)\.([\w$<>]+)(?:\(([^)]*)\))? from object of type (?:Precise Reference: |Reference: )?([\w.$]+)',detail)
+          if not dm:
+              print('UNHANDLED_DETAIL'); sys.exit(3)
+          kind,ftype,owner,name,mparams,obj=dm.groups()
+          old='L'+owner.replace('.','/')+';'; new='L'+obj.replace('.','/')+';'
+          if kind=='field':
+              src=f"{old}->{name}:{desc(ftype)}"; dst=f"{new}->{name}:{desc(ftype)}"
+          else:
+              src=f"{old}->{name}("; dst=f"{new}->{name}("
+          print('REPLACE',src,'->',dst)
+          path='smali_c21/'+cls.replace('.','/')+'.smali'
+          if not os.path.exists(path):
+              print('NO_FILE',path); sys.exit(4)
+          lines=open(path).read().splitlines(True)
+          # method proto from sig
+          pre,params=sig.rsplit('(',1); params=params.rstrip(')')
+          ret,qual=pre.rsplit(' ',1); mname=qual[len(cls)+1:] if qual.startswith(cls+'.') else qual.rsplit('.',1)[-1]
+          proto='('+''.join(desc(p) for p in params.split(',') if p.strip())+')'+desc(ret)
+          target=mname+proto; print('METHOD',target)
+          count=0; in_m=False; found=False
+          for i,l in enumerate(lines):
+              if l.startswith('.method'):
+                  in_m=l.strip().endswith(target); found=found or in_m
+              elif l.startswith('.end method'):
+                  in_m=False
+              elif in_m and src in l:
+                  lines[i]=l.replace(src,dst); count+=l.count(src)
+          if count==0:
+              print('NOT_IN_METHOD found=',found,'trying whole file')
+              for i,l in enumerate(lines):
+                  if src in l:
+                      lines[i]=l.replace(src,dst); count+=l.count(src)
+          print('REPLACED',count)
+          if count==0: sys.exit(5)
+          open(path,'w').write(''.join(lines))
+          PY
+          cat > /tmp/loop.sh <<'EOS'
+          set +e
+          mkdir -p evidence
+          for i in $(seq 1 40); do
+            echo "=== ITER $i ==="
+            bash /tmp/build.sh > evidence/build$i.log 2>&1
+            if [ ! -f build/NgocRongOffline.apk ]; then echo BUILD_FAIL; tail -30 evidence/build$i.log; break; fi
+            sha256sum build/NgocRongOffline.apk; ls -l build/NgocRongOffline.apk
+            adb uninstall com.atust.ngocrongoffline >/dev/null 2>&1
+            adb install build/NgocRongOffline.apk
+            adb logcat -c
+            adb shell monkey -p com.atust.ngocrongoffline -c android.intent.category.LAUNCHER 1
+            sleep 25
+            PID=$(adb shell pidof com.atust.ngocrongoffline | tr -d '\r')
+            echo "PID25=$PID"
+            adb logcat -d > evidence/log$i.txt
+            grep -E 'VerifyError|FATAL|Failed startApp' evidence/log$i.txt | head -5
+            if [ -n "$PID" ] && ! grep -q 'FATAL EXCEPTION' evidence/log$i.txt; then
+              sleep 40
+              PID2=$(adb shell pidof com.atust.ngocrongoffline | tr -d '\r')
+              echo "PID65=$PID2"
+              adb exec-out screencap -p > evidence/screen.png
+              tesseract evidence/screen.png stdout 2>/dev/null | head -40
+              adb logcat -d > evidence/log-final.txt
+              grep -cE 'VerifyError|FATAL EXCEPTION|Failed startApp' evidence/log-final.txt
+              echo LOOP_SUCCESS
+              break
+            fi
+            adb exec-out screencap -p > evidence/screen$i.png
+            python3 /tmp/fix.py evidence/log$i.txt
+            if [ $? -ne 0 ]; then echo LOOP_UNFIXABLE; break; fi
+          done
+          cp build/NgocRongOffline.apk evidence/ 2>/dev/null
+          EOS
+          echo prepared
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Emulator loop
+        uses: reactivecircus/android-emulator-runner@v2
+        env: {GH_TOKEN: "${{ github.token }}"}
+        with:
+          api-level: 34
+          arch: x86_64
+          profile: pixel_6
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash /tmp/loop.sh
+      - name: Commit fixes
+        if: always()
+        run: |
+          git config user.name github-actions
+          git config user.email actions@github.com
+          git add smali_c21
+          git diff --cached --stat | tail -20
+          if git diff --cached --quiet; then echo no-changes; else git commit -m 'fix: ART-guided owner corrections (emulator loop)' && git push; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: loop-evidence, path: evidence/}
