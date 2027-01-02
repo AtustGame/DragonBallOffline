@@ -8095,7 +8095,7 @@
     return-void
 
     :cond_59
-    iget-object v2, v0, Lx/x7cd;->x3u4:[Lx/x6we;
+    iget-object v2, v0, Lx/x15f;->x3u4:Lx/x7cd;
 
     aget-object v2, v2, v3
 

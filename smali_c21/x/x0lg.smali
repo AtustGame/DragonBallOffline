@@ -2985,7 +2985,7 @@
 
     if-ne v1, v3, :cond_a0f
 
-    iget-short v1, v2, Lx/x7cd;->x3u4:S
+    iget-short v1, v2, Lx/x8vb;->x3u4:I
 
     const/4 v3, 0x2
 

@@ -15385,7 +15385,7 @@
     return-object v3
 
     :cond_1f
-    iget-object v5, p0, Lx/x7cd;->x3u4:[Lx/xe73;
+    iget-object v5, p0, Lx/xe73;->x3u4:[I
 
     aget-object v5, v5, v4
 

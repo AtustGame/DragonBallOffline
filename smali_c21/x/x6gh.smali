@@ -10594,7 +10594,7 @@
 
     or-int/2addr v0, v1
 
-    iget-object p0, p0, Lx/x7cd;->xvkd:[Lx/xe73;
+    iget-object p0, p0, Lx/xe73;->xvkd:[I
 
     invoke-static {p0}, Lx/x6gh;->x3u4([Lx/xe73;)Z
 

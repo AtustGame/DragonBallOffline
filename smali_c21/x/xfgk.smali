@@ -6963,7 +6963,7 @@
     return p0
 
     :cond_26
-    iget-object v3, v1, Lx/x0at;->x3u4:Ljava/util/Vector;
+    iget-object v3, v1, Lx/xpvj;->x3u4:Lx/x9zr;
 
     invoke-virtual {v3, v2}, Ljava/util/Vector;->elementAt(I)Ljava/lang/Object;
 
